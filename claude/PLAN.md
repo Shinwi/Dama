@@ -88,6 +88,29 @@ Phase 1 is functionally complete, animated, responsive, deployed, and all tests 
 22. Known rough edge, seen only at test-bot speed: taps queued during a move's animation that
     add up to more than one full move are dropped after the first.
 
+## MVP redesign: phone app (agreed 2026-12-25)
+
+Decisions the user made, replacing the old phase plan where they differ:
+
+- **Board 8×8**, 12 pieces each in the first 3 rows; 10×10 is dropped, not kept as an option.
+  Every other rule stays (nfikh, men capture forward only, flying kings, strict mode).
+- **Look: Night Café** (`design/night-cafe`, PR #50), phone-first. #49 and #51 are not taken.
+- **Coins:** start with 500. Stakes: Easy ±10, Medium ±25, Hard ±50, Online ±50; draw 0.
+  "For fun" mode stakes nothing. Daily bonus, plus a once-a-day top-up to 100 when broke.
+  Coins are earned only, never sold. Coins buy tournament entries and, later, cosmetics.
+- **Tournaments:** against the computer first (8-player knockout, opponents get harder,
+  entry fee and prize); online tournaments later.
+- **Rankings:** an Elo rating separate from coins; weekly, all-time and friends boards.
+  Online coins and ratings need accounts and a database on the server.
+- **Game screen:** no move list; board edge to edge; one row of thumb-reach buttons
+  (Undo, Draw, Resign, More); game-over bottom sheet with one-tap Rematch.
+- **Order:** (1) 8×8, new layout, local coins vs computer, For fun, computer tournament,
+  tutorial; (2) accounts + database: online stakes, rating, leaderboards; (3) Capacitor
+  build for the app stores.
+
+Mockup (Home, Game, Game over, Tournament, Rankings): a private Claude design canvas
+"Dama phone app design", awaiting the user's approval.
+
 ## Backlog (saved 2026-10-25, the user's pick of ideas for later)
 
 In rough order of value. The polish round (#28: #29–#34) is being worked through first.
