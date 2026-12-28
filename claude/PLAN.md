@@ -104,6 +104,12 @@ Decisions the user made, replacing the old phase plan where they differ:
   Online coins and ratings need accounts and a database on the server.
 - **Game screen:** no move list; board edge to edge; one row of thumb-reach buttons
   (Undo, Draw, Resign, More); game-over bottom sheet with one-tap Rematch.
+- **Two languages:** Moroccan Darija in Arabic letters (everyday wording, not formal Arabic;
+  right to left) and English. Switch on Home and in Profile; the first launch follows the
+  phone's language. The board never mirrors (a1 stays bottom-left); numbers stay 0–9.
+  Word choices: coins = ريال, a game = طرح, Resign = سلّم. In the app: a small signals-based
+  translation service with one dictionary per language, switchable at runtime (not Angular's
+  build-time i18n, which needs one build per language), plus `dir`/`lang` on `<html>`.
 - **Order:** (1) 8×8, new layout, local coins vs computer, For fun, computer tournament,
   tutorial; (2) accounts + database: online stakes, rating, leaderboards; (3) Capacitor
   build for the app stores.
