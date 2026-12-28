@@ -66,7 +66,7 @@ describe('Dama server over Socket.IO', () => {
     await white.emitWithAck('room:action', {
       code: created.view.code,
       token: created.token,
-      action: { kind: 'move', path: [parseSquare('b4'), parseSquare('a5')] },
+      action: { kind: 'move', path: [parseSquare('c3'), parseSquare('b4')] },
     });
 
     const response = await fetch(`${url}/stats.json`);
@@ -113,14 +113,14 @@ describe('Dama server over Socket.IO', () => {
     const played = await white.emitWithAck('room:action', {
       code: created.view.code,
       token: created.token,
-      action: { kind: 'move', path: [parseSquare('b4'), parseSquare('a5')] },
+      action: { kind: 'move', path: [parseSquare('c3'), parseSquare('b4')] },
     });
     expect(played).toEqual({ ok: true });
     const view = await blackSeesMove;
     expect(view.seq).toBe(1);
-    expect(view.lastAction).toEqual({ kind: 'move', path: [parseSquare('b4'), parseSquare('a5')], by: LIGHT });
+    expect(view.lastAction).toEqual({ kind: 'move', path: [parseSquare('c3'), parseSquare('b4')], by: LIGHT });
     expect(view.state.toMove).toBe(DARK);
-    expect(view.state.board[parseSquare('a5')]).toBe(1);
+    expect(view.state.board[parseSquare('b4')]).toBe(1);
   });
 
   it('skips a turn when the move timer runs out, and tells both players', async () => {
@@ -150,7 +150,7 @@ describe('Dama server over Socket.IO', () => {
     const reply = await white.emitWithAck('room:action', {
       code: created.view.code,
       token: created.token,
-      action: { kind: 'move', path: [parseSquare('b4'), parseSquare('b5')] },
+      action: { kind: 'move', path: [parseSquare('c3'), parseSquare('c4')] },
     });
     expect(reply.ok).toBe(false);
     expect(!reply.ok && reply.view?.seq).toBe(0);
@@ -166,7 +166,7 @@ describe('Dama server over Socket.IO', () => {
     const code = created.view.code;
     // Like the web app: on every reconnect, tell the server which seat this is.
     black.on('connect', () => void black.emitWithAck('room:rejoin', { code, token: joined.token }));
-    await white.emitWithAck('room:action', { code, token: created.token, action: { kind: 'move', path: [parseSquare('b4'), parseSquare('a5')] } });
+    await white.emitWithAck('room:action', { code, token: created.token, action: { kind: 'move', path: [parseSquare('c3'), parseSquare('b4')] } });
 
     black.io.engine.close(); // the connection drops
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -175,12 +175,12 @@ describe('Dama server over Socket.IO', () => {
     const reply = await black.timeout(5000).emitWithAck('room:action', {
       code,
       token: joined.token,
-      action: { kind: 'move', path: [parseSquare('c7'), parseSquare('d6')] },
+      action: { kind: 'move', path: [parseSquare('f6'), parseSquare('g5')] },
     });
 
     expect(reply).toEqual({ ok: true });
     const view = await whiteSeesReply;
-    expect(view.state.board[parseSquare('d6')]).toBe(-1);
+    expect(view.state.board[parseSquare('g5')]).toBe(-1);
     // Black's room:rejoin arrives after the move seated it: Black stays connected.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(server.rooms.view(server.rooms.get(code)!, LIGHT).opponentConnected).toBe(true);
@@ -196,7 +196,7 @@ describe('Dama server over Socket.IO', () => {
     const reply = await stranger.emitWithAck('room:action', {
       code: created.view.code,
       token: 'not-the-token',
-      action: { kind: 'move', path: [parseSquare('b4'), parseSquare('a5')] },
+      action: { kind: 'move', path: [parseSquare('c3'), parseSquare('b4')] },
     });
     expect(reply).toEqual({ ok: false, error: 'That game is no longer available.' });
   });
@@ -303,9 +303,9 @@ describe('Dama server: ending a game and a rematch, over Socket.IO', () => {
       expect(newGame.result).toBeNull();
 
       // B (now White) opens; A (now Black) can't.
-      const refused = await a.emitWithAck('room:action', { ...seatA, action: { kind: 'move', path: [parseSquare('b4'), parseSquare('a5')] } });
+      const refused = await a.emitWithAck('room:action', { ...seatA, action: { kind: 'move', path: [parseSquare('c3'), parseSquare('b4')] } });
       expect(refused.ok).toBe(false);
-      const played = await b.emitWithAck('room:action', { ...seatB, action: { kind: 'move', path: [parseSquare('b4'), parseSquare('a5')] } });
+      const played = await b.emitWithAck('room:action', { ...seatB, action: { kind: 'move', path: [parseSquare('c3'), parseSquare('b4')] } });
       expect(played).toEqual({ ok: true });
       expect(await server.metrics.render()).toContain('dama_rematches_total 1');
     } finally {

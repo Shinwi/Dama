@@ -23,7 +23,7 @@ import { GameOverCard } from './game-over/game-over-card';
 import { TapToast } from './tap-toast/tap-toast';
 import { AudioService } from './audio/audio.service';
 import { GameService, playerName } from './game/game.service';
-import { squareName } from '../engine/board';
+import { PIECES_PER_SIDE, squareName } from '../engine/board';
 import { DARK, LIGHT, Outcome, Side } from '../engine/types';
 import { MAX_TIMEOUTS } from '../engine/game';
 import { RoomResult } from '../protocol/online';
@@ -371,9 +371,6 @@ export class App {
   }
 }
 
-/** How many pieces each side starts with. */
-const PIECES_PER_SIDE = 20;
-
 /**
  * Pure, like describeNfikh: what to say about a turn just skipped because time ran out, e.g.
  * "Opponent ran out of time: your move again." With the count of time-outs in a row, as
@@ -404,10 +401,12 @@ function sideName(side: typeof LIGHT | typeof DARK): string {
   return side === LIGHT ? 'White' : 'Black';
 }
 
-const DIFFICULTY_NAMES: Record<Difficulty, string> = {
+export const DIFFICULTY_NAMES: Record<Difficulty, string> = {
   beginner: 'Beginner',
-  novice: 'Novice',
-  'very-good': 'Very good',
+  easy: 'Easy',
+  intermediate: 'Intermediate',
+  hard: 'Hard',
+  'very-hard': 'Very hard',
 };
 
 /** "Your opponent lost connection 3 min ago. Waiting for them to come back…" */

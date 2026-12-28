@@ -1,8 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
-import { Difficulty } from '../../engine/ai';
+import { DIFFICULTIES, Difficulty } from '../../engine/ai';
 import { DARK, LIGHT, Side } from '../../engine/types';
 import { BoardTheme, GameMode, MOVE_TIMES, Settings } from '../game/game-controller';
 import { OnlineEntry, OnlineServerState } from '../game/game.service';
+
+const LEVEL_NAMES: Record<Difficulty, string> = {
+  beginner: 'Beginner',
+  easy: 'Easy',
+  intermediate: 'Intermediate',
+  hard: 'Hard',
+  'very-hard': 'Very hard',
+};
 
 export type GameSetup = Pick<Settings, 'mode' | 'difficulty' | 'playerSide' | 'boardTheme' | 'moveTime'> & {
   /** Set when mode is 'online': make a new room, or join a friend's. */
@@ -62,6 +70,7 @@ export class Home {
   protected readonly onlineEntry = linkedSignal<'create' | 'join'>(() => (this.inviteCode() ? 'join' : 'create'));
   protected readonly roomCode = linkedSignal(() => this.inviteCode() ?? '');
   protected readonly difficulty = linkedSignal<Difficulty>(() => this.settings().difficulty);
+  protected readonly levels = DIFFICULTIES.map((id) => ({ id, name: LEVEL_NAMES[id] }));
   protected readonly playerSide = linkedSignal<Side>(() => this.settings().playerSide);
   protected readonly boardTheme = linkedSignal<BoardTheme>(() => this.settings().boardTheme);
   protected readonly moveTime = linkedSignal(() => this.settings().moveTime);

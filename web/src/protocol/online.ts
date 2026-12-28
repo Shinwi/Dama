@@ -4,7 +4,7 @@
  * here, like it imports the engine. (Phase 3 moves both into a `shared/` package.)
  *
  * The server is the referee: it keeps each room's GameState and checks every action with
- * the engine before passing it on. Squares are board indexes (row * 10 + col), as in the
+ * the engine before passing it on. Squares are board indexes (row * 8 + col), as in the
  * engine.
  */
 import { Side } from '../engine/types';

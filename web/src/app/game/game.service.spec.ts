@@ -30,7 +30,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve));
 
 function tap(service: GameService, ...squares: string[]): void {
   for (const name of squares) {
-    const square = [...Array(100).keys()].find((i) => squareName(i) === name)!;
+    const square = [...Array(64).keys()].find((i) => squareName(i) === name)!;
     service.tapSquare(square);
   }
 }
@@ -46,10 +46,10 @@ describe('GameService computer replies', () => {
 
   it('ignores a reply that arrives after a new game was started', async () => {
     const pending = controllableAi(service);
-    tap(service, 'b4', 'a5');
+    tap(service, 'c3', 'b4');
     service.boardSettled(); // the move has played out: the computer is asked
     expect(pending).toHaveLength(1);
-    const staleReply = service['controller'].legalMoves[0]; // a legal Dark reply to b4-a5
+    const staleReply = service['controller'].legalMoves[0]; // a legal Dark reply to c3-b4
 
     service.newGame();
     pending[0].resolve(staleReply);
@@ -62,7 +62,7 @@ describe('GameService computer replies', () => {
 
   it('asks again for the new game when the side is switched mid-think', async () => {
     const pending = controllableAi(service);
-    tap(service, 'b4', 'a5');
+    tap(service, 'c3', 'b4');
     service.boardSettled();
     const staleReply = service['controller'].legalMoves[0];
 
@@ -83,7 +83,7 @@ describe('GameService computer replies', () => {
 
   it('never plays a reply that is not legal in the current position', async () => {
     const pending = controllableAi(service);
-    tap(service, 'b4', 'a5');
+    tap(service, 'c3', 'b4');
     service.boardSettled();
     const before = service.state();
 
@@ -105,12 +105,12 @@ describe('GameService computer replies', () => {
     const pending = controllableAi(service);
     const controller = service['controller'];
     // White c3 could take d4 but plays a1-b2: the computer (Black) may take c3.
-    controller.state = { ...controller.state, board: boardFrom({ light: ['c3', 'a1'], dark: ['d4', 'j10'] }) };
+    controller.state = { ...controller.state, board: boardFrom({ light: ['c3', 'a1'], dark: ['d4', 'a7'] }) };
     tap(service, 'a1', 'b2');
     service.boardSettled();
     expect(service.state().forfeitable).toEqual([parseSquare('c3')]);
 
-    const reply = controller.legalMoves.find((m) => squareName(m.to) === 'i9')!;
+    const reply = controller.legalMoves.find((m) => squareName(m.to) === 'b6')!;
     pending[0].resolveTurn({ nfikh: parseSquare('c3'), move: reply });
     await flush();
     expect(service.state().board[parseSquare('c3')]).toBe(0);

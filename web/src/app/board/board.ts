@@ -10,12 +10,12 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { colOf, isKing, rowOf, squareName } from '../../engine/board';
+import { BOARD_SIZE, colOf, isKing, rowOf, squareName } from '../../engine/board';
 import { BoardArray, Move } from '../../engine/types';
 import type { BoardTheme, UpdateKind } from '../game/game-controller';
 
 interface CellView {
-  /** Position as drawn: visualRow * 10 + visualCol, top-left first. */
+  /** Position as drawn: visualRow * N + visualCol, top-left first. */
   key: number;
   square: number;
   playable: boolean;
@@ -31,8 +31,12 @@ interface CellView {
   tabIndex: 0 | -1;
 }
 
-/** The drawn bottom-left square (a1, or j10 when flipped) holds the Tab stop until another is focused. */
-const DEFAULT_FOCUS_KEY = 90;
+const N = BOARD_SIZE;
+/** One square's size, as a percentage of the board. */
+const CELL_PCT = 100 / N;
+
+/** The drawn bottom-left square (a1, or h8 when flipped) holds the Tab stop until another is focused. */
+const DEFAULT_FOCUS_KEY = (N - 1) * N;
 
 interface PieceState {
   id: string;
@@ -51,7 +55,7 @@ interface PieceView extends PieceState {
   left: number;
 }
 
-const FILES = 'abcdefghij';
+const FILES = 'abcdefgh';
 
 const MOVE_HOP_MS = 170;
 const CAPTURE_HOP_MS = 210;
@@ -105,7 +109,7 @@ export class Board {
 
   /** Rank numbers down the left of the board, top to bottom as drawn. */
   readonly rankLabels = computed(() => {
-    const ranks = Array.from({ length: 10 }, (_, i) => String(10 - i));
+    const ranks = Array.from({ length: N }, (_, i) => String(N - i));
     return this.flipped() ? ranks.reverse() : ranks;
   });
 
@@ -126,13 +130,13 @@ export class Board {
     const focusKey = this.focusKey();
 
     const result: CellView[] = [];
-    for (let visualRow = 0; visualRow < 10; visualRow++) {
-      for (let visualCol = 0; visualCol < 10; visualCol++) {
-        const row = flipped ? visualRow : 9 - visualRow;
-        const col = flipped ? 9 - visualCol : visualCol;
-        const square = row * 10 + col;
+    for (let visualRow = 0; visualRow < N; visualRow++) {
+      for (let visualCol = 0; visualCol < N; visualCol++) {
+        const row = flipped ? visualRow : N - 1 - visualRow;
+        const col = flipped ? N - 1 - visualCol : visualCol;
+        const square = row * N + col;
         const playable = (row + col) % 2 === 0;
-        const key = visualRow * 10 + visualCol;
+        const key = visualRow * N + visualCol;
         const cell = {
           key,
           square,
@@ -174,9 +178,9 @@ export class Board {
       }
       const row = rowOf(piece.square);
       const col = colOf(piece.square);
-      const visualRow = flipped ? row : 9 - row;
-      const visualCol = flipped ? 9 - col : col;
-      return { ...piece, top: visualRow * 10, left: visualCol * 10 };
+      const visualRow = flipped ? row : N - 1 - row;
+      const visualCol = flipped ? N - 1 - col : col;
+      return { ...piece, top: visualRow * CELL_PCT, left: visualCol * CELL_PCT };
     });
   });
 
@@ -234,8 +238,8 @@ export class Board {
    * Space are the button's own click, i.e. a tap.
    */
   onKeydown(event: KeyboardEvent, cell: CellView): void {
-    const row = Math.floor(cell.key / 10);
-    const col = cell.key % 10;
+    const row = Math.floor(cell.key / N);
+    const col = cell.key % N;
     let target: [number, number];
     switch (event.key) {
       case 'ArrowLeft':
@@ -245,7 +249,7 @@ export class Board {
         target = [row, col + 2];
         break;
       case 'ArrowUp':
-        target = [row - 1, col < 9 ? col + 1 : col - 1];
+        target = [row - 1, col < N - 1 ? col + 1 : col - 1];
         break;
       case 'ArrowDown':
         target = [row + 1, col > 0 ? col - 1 : col + 1];
@@ -255,8 +259,8 @@ export class Board {
     }
     event.preventDefault();
     const [toRow, toCol] = target;
-    if (toRow < 0 || toRow > 9 || toCol < 0 || toCol > 9) return;
-    const key = toRow * 10 + toCol;
+    if (toRow < 0 || toRow > N - 1 || toCol < 0 || toCol > N - 1) return;
+    const key = toRow * N + toCol;
     this.focusKey.set(key);
     this.host.nativeElement.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus();
   }

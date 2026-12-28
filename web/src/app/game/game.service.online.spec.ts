@@ -173,14 +173,14 @@ describe('GameService online', () => {
 
   it("plays the player's own move at once and sends it to the server", async () => {
     await enterRoom(LIGHT, true);
+    service.tapSquare(sq('c3'));
     service.tapSquare(sq('b4'));
-    service.tapSquare(sq('a5'));
-    expect(service.state().board[sq('a5')]).toBe(1);
-    expect(client.sent).toEqual([{ code: 'K7QX', token: 'secret', action: { kind: 'move', path: [sq('b4'), sq('a5')] } }]);
+    expect(service.state().board[sq('b4')]).toBe(1);
+    expect(client.sent).toEqual([{ code: 'K7QX', token: 'secret', action: { kind: 'move', path: [sq('c3'), sq('b4')] } }]);
 
     // The server's echo of the same move changes nothing: the slide isn't cut short.
-    const after = play(createInitialState(), 'b4', 'a5');
-    client.onUpdate(view(after, LIGHT, 1, { lastAction: { kind: 'move', path: [sq('b4'), sq('a5')], by: LIGHT } }));
+    const after = play(createInitialState(), 'c3', 'b4');
+    client.onUpdate(view(after, LIGHT, 1, { lastAction: { kind: 'move', path: [sq('c3'), sq('b4')], by: LIGHT } }));
     expect(service.updateKind()).toBe('move');
     expect(service.isHumanTurn()).toBe(false); // Black's turn now
   });
@@ -190,12 +190,12 @@ describe('GameService online', () => {
     expect(service.playerSide()).toBe(DARK);
     expect(service.isHumanTurn()).toBe(false); // White opens
 
-    const after = play(createInitialState(), 'b4', 'a5');
-    client.onUpdate(view(after, DARK, 1, { lastAction: { kind: 'move', path: [sq('b4'), sq('a5')], by: LIGHT } }));
+    const after = play(createInitialState(), 'c3', 'b4');
+    client.onUpdate(view(after, DARK, 1, { lastAction: { kind: 'move', path: [sq('c3'), sq('b4')], by: LIGHT } }));
     expect(service.updateKind()).toBe('move');
-    expect(service.lastMove()?.path).toEqual([sq('b4'), sq('a5')]);
+    expect(service.lastMove()?.path).toEqual([sq('c3'), sq('b4')]);
     TestBed.tick();
-    expect(service.announcement()).toBe('Opponent played b4 to a5.');
+    expect(service.announcement()).toBe('Opponent played c3 to b4.');
     service.boardSettled();
     expect(service.isHumanTurn()).toBe(true);
   });
@@ -203,7 +203,7 @@ describe('GameService online', () => {
   it("shows the opponent's nfikh, then their move", async () => {
     await enterRoom(LIGHT, true);
     // Get to a position where White skipped a capture: c3 could take d4.
-    const start = { ...createInitialState(), board: boardFrom({ light: ['c3', 'a1'], dark: ['d4', 'j10'] }) };
+    const start = { ...createInitialState(), board: boardFrom({ light: ['c3', 'a1'], dark: ['d4', 'a7'] }) };
     client.onUpdate(view(start, LIGHT, 0));
     service.tapSquare(sq('a1'));
     service.tapSquare(sq('b2'));
@@ -220,8 +220,8 @@ describe('GameService online', () => {
 
   it("snaps to the server's position when an update was missed", async () => {
     await enterRoom(LIGHT, true);
-    const twoMovesLater = play(play(createInitialState(), 'b4', 'a5'), 'c7', 'd6');
-    client.onUpdate(view(twoMovesLater, LIGHT, 2, { lastAction: { kind: 'move', path: [sq('c7'), sq('d6')], by: DARK } }));
+    const twoMovesLater = play(play(createInitialState(), 'c3', 'b4'), 'f6', 'g5');
+    client.onUpdate(view(twoMovesLater, LIGHT, 2, { lastAction: { kind: 'move', path: [sq('f6'), sq('g5')], by: DARK } }));
     expect(service.updateKind()).toBe('reset');
     expect(Array.from(service.state().board)).toEqual(Array.from(twoMovesLater.board));
     expect(service.isHumanTurn()).toBe(true);
@@ -230,12 +230,12 @@ describe('GameService online', () => {
   it('takes a refused move back, and says why', async () => {
     await enterRoom(LIGHT, true);
     client.actionReply = { ok: false, error: 'Illegal move.', view: view(createInitialState(), LIGHT, 0) };
+    service.tapSquare(sq('c3'));
     service.tapSquare(sq('b4'));
-    service.tapSquare(sq('a5'));
     await flush();
     expect(service.online()?.error).toBe('Illegal move.');
-    expect(service.state().board[sq('b4')]).toBe(1);
-    expect(service.state().board[sq('a5')]).toBe(0);
+    expect(service.state().board[sq('c3')]).toBe(1);
+    expect(service.state().board[sq('b4')]).toBe(0);
   });
 
   it('passes on why a room could not be joined', async () => {
@@ -274,24 +274,24 @@ describe('GameService online', () => {
   it('does not call an unanswered move a refusal (the connection dropped)', async () => {
     await enterRoom(LIGHT, true);
     client.actionReply = { ok: false, error: "Can't reach the online server. Is it running?", unreachable: true };
+    service.tapSquare(sq('c3'));
     service.tapSquare(sq('b4'));
-    service.tapSquare(sq('a5'));
     await flush();
     expect(service.online()?.error).toBeNull();
-    expect(service.state().board[sq('a5')]).toBe(1); // still shown; the rejoin will confirm it
+    expect(service.state().board[sq('b4')]).toBe(1); // still shown; the rejoin will confirm it
   });
 
   it('clears an old error once the game moves on', async () => {
     await enterRoom(LIGHT, true);
     client.actionReply = { ok: false, error: 'Illegal move.', view: view(createInitialState(), LIGHT, 0) };
+    service.tapSquare(sq('c3'));
     service.tapSquare(sq('b4'));
-    service.tapSquare(sq('a5'));
     await flush();
     expect(service.online()?.error).toBe('Illegal move.');
 
     client.actionReply = { ok: true };
+    service.tapSquare(sq('c3'));
     service.tapSquare(sq('b4'));
-    service.tapSquare(sq('a5'));
     await flush();
     expect(service.online()?.error).toBeNull();
   });
@@ -321,8 +321,8 @@ describe('GameService online', () => {
   it('sends a move again after a reconnect if the server never got it', async () => {
     await enterRoom(LIGHT, true);
     client.actionReply = { ok: false, error: "Can't reach the online server. Is it running?", unreachable: true };
+    service.tapSquare(sq('c3'));
     service.tapSquare(sq('b4'));
-    service.tapSquare(sq('a5'));
     await flush();
     service.boardSettled();
     client.onConnection('reconnecting', false);
@@ -334,31 +334,31 @@ describe('GameService online', () => {
     await flush();
 
     expect(client.sent.map((s) => s.action)).toEqual([
-      { kind: 'move', path: [sq('b4'), sq('a5')] },
-      { kind: 'move', path: [sq('b4'), sq('a5')] },
+      { kind: 'move', path: [sq('c3'), sq('b4')] },
+      { kind: 'move', path: [sq('c3'), sq('b4')] },
     ]);
-    expect(service.state().board[sq('a5')]).toBe(1); // never jumped back
+    expect(service.state().board[sq('b4')]).toBe(1); // never jumped back
     expect(service.online()?.connection).toBe('connected');
 
     // The server's update for the re-sent move is in step: nothing snaps.
-    const after = play(createInitialState(), 'b4', 'a5');
-    client.onUpdate(view(after, LIGHT, 1, { lastAction: { kind: 'move', path: [sq('b4'), sq('a5')], by: LIGHT } }));
+    const after = play(createInitialState(), 'c3', 'b4');
+    client.onUpdate(view(after, LIGHT, 1, { lastAction: { kind: 'move', path: [sq('c3'), sq('b4')], by: LIGHT } }));
     expect(service.updateKind()).not.toBe('reset');
   });
 
   it('does not send a move twice if the server got it before the drop', async () => {
     await enterRoom(LIGHT, true);
     client.actionReply = { ok: false, error: "Can't reach the online server. Is it running?", unreachable: true };
+    service.tapSquare(sq('c3'));
     service.tapSquare(sq('b4'));
-    service.tapSquare(sq('a5'));
     await flush();
     client.onConnection('reconnecting', false);
 
-    const after = play(createInitialState(), 'b4', 'a5');
+    const after = play(createInitialState(), 'c3', 'b4');
     client.joinedReply = {
       ok: true,
       token: 'secret',
-      view: view(after, LIGHT, 1, { lastAction: { kind: 'move', path: [sq('b4'), sq('a5')], by: LIGHT } }),
+      view: view(after, LIGHT, 1, { lastAction: { kind: 'move', path: [sq('c3'), sq('b4')], by: LIGHT } }),
     };
     client.onConnection('connected', true);
     await flush();
@@ -403,10 +403,10 @@ describe('GameService online', () => {
 
   it('a rematch starts the next game with the colour the server gives, on a fresh board', async () => {
     await enterRoom(LIGHT, true);
+    service.tapSquare(sq('c3'));
     service.tapSquare(sq('b4'));
-    service.tapSquare(sq('a5'));
     service.boardSettled();
-    const after = play(createInitialState(), 'b4', 'a5');
+    const after = play(createInitialState(), 'c3', 'b4');
     client.onUpdate(view(after, LIGHT, 1, { result: { kind: 'resigned', winner: LIGHT } }));
 
     client.onUpdate(view(createInitialState(), DARK, 0, { game: 1 }));
@@ -434,7 +434,7 @@ describe('GameService online', () => {
 
   it('skips the turn when the server says the time ran out', async () => {
     await enterRoom(LIGHT, true);
-    service.tapSquare(sq('b4')); // picked up, but too late
+    service.tapSquare(sq('c3')); // picked up, but too late
     const skipped = passTurn(createInitialState());
     client.onUpdate(view(skipped, LIGHT, 1, { lastAction: { kind: 'timeout', by: LIGHT }, actions: [{ kind: 'timeout', by: LIGHT }] }));
     expect(service.state().toMove).toBe(DARK);
@@ -445,16 +445,16 @@ describe('GameService online', () => {
   });
 
   it('rebuilds the move list from the server when it snaps to its position', async () => {
-    const after = play(createInitialState(), 'b4', 'a5');
+    const after = play(createInitialState(), 'c3', 'b4');
     client.joinedReply = {
       ok: true,
       token: 'secret',
-      view: view(after, DARK, 1, { lastAction: { kind: 'move', path: [sq('b4'), sq('a5')], by: LIGHT }, actions: [{ kind: 'move', path: [sq('b4'), sq('a5')], by: LIGHT }] }),
+      view: view(after, DARK, 1, { lastAction: { kind: 'move', path: [sq('c3'), sq('b4')], by: LIGHT }, actions: [{ kind: 'move', path: [sq('c3'), sq('b4')], by: LIGHT }] }),
     };
     expect(await service.startOnline({ kind: 'create' })).toBeNull();
     expect(service.plies()).toHaveLength(1);
     expect(service.plies()[0]).toMatchObject({ side: LIGHT, nfikh: null });
-    expect(service.lastMove()?.to).toBe(sq('a5'));
+    expect(service.lastMove()?.to).toBe(sq('b4'));
   });
 
   it('sends the move timer when it creates a room', async () => {

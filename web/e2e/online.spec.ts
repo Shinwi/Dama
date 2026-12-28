@@ -45,12 +45,12 @@ test('two players in different browsers play each other through a room', async (
   await expect(white.getByTestId('status')).toHaveText('Your move.');
   await expect(black.getByTestId('status')).toHaveText("Opponent's move.");
 
-  await tap(white, 'b4', 'a5');
-  await expect(piece(black, 'a5', 'light')).toBeVisible();
+  await tap(white, 'c3', 'b4');
+  await expect(piece(black, 'b4', 'light')).toBeVisible();
   await expect(black.getByTestId('status')).toHaveText('Your move.');
 
-  await tap(black, 'c7', 'd6');
-  await expect(piece(white, 'd6', 'dark')).toBeVisible();
+  await tap(black, 'f6', 'g5');
+  await expect(piece(white, 'g5', 'dark')).toBeVisible();
   await expect(white.getByTestId('status')).toHaveText('Your move.');
 });
 
@@ -65,12 +65,12 @@ test('a player who reloads the page is put back in the game', async ({ browser }
   const code = await createRoom(white);
   const black = await player(browser);
   await joinRoom(black, code);
-  await tap(white, 'b4', 'a5');
-  await expect(piece(black, 'a5', 'light')).toBeVisible();
+  await tap(white, 'c3', 'b4');
+  await expect(piece(black, 'b4', 'light')).toBeVisible();
 
   await black.reload();
   await expect(black.getByTestId('room-code')).toHaveText(code);
-  await expect(piece(black, 'a5', 'light')).toBeVisible();
+  await expect(piece(black, 'b4', 'light')).toBeVisible();
   await expect(black.getByTestId('status')).toHaveText('Your move.');
 });
 
@@ -120,20 +120,20 @@ test('a move made while the connection is down reaches the opponent once it is b
   await black.goto('/');
   await black.getByRole('group', { name: 'Opponent' }).getByRole('button', { name: 'Online' }).click();
   await joinRoom(black, code);
-  await tap(white, 'b4', 'a5');
-  await expect(piece(black, 'a5', 'light')).toBeVisible();
+  await tap(white, 'c3', 'b4');
+  await expect(piece(black, 'b4', 'light')).toBeVisible();
 
   await blackContext.setOffline(true);
-  await tap(black, 'c7', 'd6');
-  await expect(piece(black, 'd6', 'dark')).toBeVisible(); // shown at once, as always
+  await tap(black, 'f6', 'g5');
+  await expect(piece(black, 'g5', 'dark')).toBeVisible(); // shown at once, as always
   // White's page finds out Black is gone (the server's heartbeat).
   await expect(white.getByTestId('status')).toHaveText(/Your opponent lost connection/, { timeout: 40_000 });
 
   await blackContext.setOffline(false);
-  await expect(piece(white, 'd6', 'dark')).toBeVisible({ timeout: 40_000 });
+  await expect(piece(white, 'g5', 'dark')).toBeVisible({ timeout: 40_000 });
   await expect(white.getByTestId('status')).toHaveText('Your move.');
   await expect(black.getByTestId('status')).toHaveText("Opponent's move.");
-  await expect(piece(black, 'd6', 'dark')).toBeVisible(); // never jumped back
+  await expect(piece(black, 'g5', 'dark')).toBeVisible(); // never jumped back
   await expect(black.getByTestId('online-error')).toHaveCount(0);
 });
 
@@ -148,8 +148,8 @@ test('a player who closes the browser mid-game is put back in the game on openin
   await black.goto('/');
   await black.getByRole('group', { name: 'Opponent' }).getByRole('button', { name: 'Online' }).click();
   await joinRoom(black, code);
-  await tap(white, 'b4', 'a5');
-  await expect(piece(black, 'a5', 'light')).toBeVisible();
+  await tap(white, 'c3', 'b4');
+  await expect(piece(black, 'b4', 'light')).toBeVisible();
 
   await black.close();
   await expect(white.getByTestId('status')).toHaveText(/Your opponent lost connection/);
@@ -157,7 +157,7 @@ test('a player who closes the browser mid-game is put back in the game on openin
   const reopened = await blackContext.newPage();
   await reopened.goto('/');
   await expect(reopened.getByTestId('room-code')).toHaveText(code);
-  await expect(piece(reopened, 'a5', 'light')).toBeVisible();
+  await expect(piece(reopened, 'b4', 'light')).toBeVisible();
   await expect(reopened.getByTestId('status')).toHaveText('Your move.');
   await expect(white.getByTestId('status')).toHaveText("Opponent's move.");
 });
@@ -223,7 +223,7 @@ const card = (page: Page) => page.getByTestId('game-over');
 
 test('a draw by agreement, then a rematch from both, with colours swapped', async ({ browser }) => {
   const { white, black } = await roomWithTwoPlayers(browser);
-  await tap(white, 'b4', 'a5');
+  await tap(white, 'c3', 'b4');
   await expect(black.getByTestId('status')).toHaveText('Your move.');
 
   await white.getByRole('button', { name: 'Offer draw' }).click();
@@ -245,9 +245,9 @@ test('a draw by agreement, then a rematch from both, with colours swapped', asyn
   await expect(white.getByTestId('setup-summary')).toHaveText('Online · You play Black');
   await expect(black.getByTestId('status')).toHaveText('Your move.');
   await expect(white.getByTestId('status')).toHaveText("Opponent's move.");
-  await expect(white.locator('[data-testid="piece"][data-color="light"]')).toHaveCount(20); // fresh board
-  await tap(black, 'b4', 'a5');
-  await expect(white.locator('[data-testid="piece"][data-square="a5"][data-color="light"]')).toBeVisible();
+  await expect(white.locator('[data-testid="piece"][data-color="light"]')).toHaveCount(12); // fresh board
+  await tap(black, 'c3', 'b4');
+  await expect(white.locator('[data-testid="piece"][data-square="b4"][data-color="light"]')).toBeVisible();
 });
 
 test('resigning asks first, then the opponent wins', async ({ browser }) => {
@@ -295,7 +295,7 @@ test('the move timer: the server skips a turn that runs out, on both screens', a
   await expect(black.getByTestId('status')).toHaveText('Your move.');
   await expect(black.getByTestId('move-list')).toContainText('out of time');
 
-  await tap(black, 'c7', 'b6');
+  await tap(black, 'b6', 'a5');
   await expect(white.getByTestId('timeout-note')).toBeEmpty();
-  await expect(white.getByTestId('move-list')).toContainText('c7-b6');
+  await expect(white.getByTestId('move-list')).toContainText('b6-a5');
 });

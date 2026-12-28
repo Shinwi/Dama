@@ -2,8 +2,8 @@
 
 ## Board and setup
 
-- 10×10 board, only the dark squares are in play.
-- Each side starts with 20 pieces, filling the dark squares of the 4 rows closest to them.
+- 8×8 board, only the dark squares are in play.
+- Each side starts with 12 pieces, filling the dark squares of the 3 rows closest to them.
   The two middle rows start empty.
 - The sides are **White** and **Black**. **White moves first.** (The code calls them Light and
   Dark: `LIGHT`/`DARK`, `data-color="light|dark"`.)
@@ -77,7 +77,7 @@
 
 ## Notation
 
-Squares are named from White's point of view: files **a–j** left to right, ranks **1–10**
+Squares are named from White's point of view: files **a–h** left to right, ranks **1–8**
 bottom to top. A simple move is written `e5-f6`. A capture lists every landing square:
 `c3xe5xg7` means the piece started on c3, captured something landing on e5, then captured
 again landing on g7.

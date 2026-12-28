@@ -7,7 +7,7 @@ export const DARK: Side = -1;
 /** Board cell contents: 0 empty, 1 light man, 2 light king, -1 dark man, -2 dark king. */
 export type Cell = 0 | 1 | 2 | -1 | -2;
 
-/** 100 cells, index = row * 10 + col. Row 0 = rank 1 (Light's home row), col 0 = file a. */
+/** 64 cells, index = row * 8 + col. Row 0 = rank 1 (Light's home row), col 0 = file a. */
 export type BoardArray = Int8Array;
 
 export interface Move {

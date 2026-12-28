@@ -54,8 +54,8 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  grid-template-rows: repeat(10, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
 }
 
 .square {
@@ -116,7 +116,7 @@
 .coords-ranks {
   grid-column: 1;
   grid-row: 1;
-  grid-template-rows: repeat(10, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   padding-block: var(--frame);
   padding-right: 3px;
   justify-items: end;
@@ -125,7 +125,7 @@
 .coords-files {
   grid-column: 2;
   grid-row: 2;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   padding-inline: var(--frame);
   padding-top: 3px;
   align-items: start;
@@ -162,8 +162,8 @@
 
 .piece {
   position: absolute;
-  width: 10%;
-  height: 10%;
+  width: 12.5%;
+  height: 12.5%;
   display: flex;
   align-items: center;
   justify-content: center;

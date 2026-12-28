@@ -103,7 +103,7 @@ export interface SelectionInfo {
 export function defaultSettings(): Settings {
   return {
     mode: 'computer',
-    difficulty: 'novice',
+    difficulty: 'intermediate',
     playerSide: LIGHT,
     strictMode: false,
     soundOn: true,

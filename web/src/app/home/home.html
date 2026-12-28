@@ -56,9 +56,9 @@
     <div class="step">
       <h2 class="step-title">Difficulty</h2>
       <div class="segmented" role="group" aria-label="Difficulty">
-        <button type="button" [attr.aria-pressed]="difficulty() === 'beginner'" (click)="difficulty.set('beginner')">Beginner</button>
-        <button type="button" [attr.aria-pressed]="difficulty() === 'novice'" (click)="difficulty.set('novice')">Novice</button>
-        <button type="button" [attr.aria-pressed]="difficulty() === 'very-good'" (click)="difficulty.set('very-good')">Very good</button>
+        @for (level of levels; track level.id) {
+          <button type="button" [attr.aria-pressed]="difficulty() === level.id" (click)="difficulty.set(level.id)">{{ level.name }}</button>
+        }
       </div>
     </div>
 

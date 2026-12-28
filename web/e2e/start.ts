@@ -2,7 +2,7 @@ import { Page } from '@playwright/test';
 
 export interface Setup {
   mode?: 'Vs computer' | '1v1';
-  difficulty?: 'Beginner' | 'Novice' | 'Very good';
+  difficulty?: 'Beginner' | 'Easy' | 'Intermediate' | 'Hard' | 'Very hard';
   side?: 'White' | 'Black';
   board?: 'Classic' | 'Wood' | 'Green';
 }
@@ -18,7 +18,7 @@ export async function startGame(page: Page, setup: Setup = {}): Promise<void> {
   await page.getByRole('button', { name: 'Start game', exact: true }).click();
 }
 
-/** Taps squares in order, e.g. tap(page, 'b4', 'a5') plays b4-a5. */
+/** Taps squares in order, e.g. tap(page, 'c3', 'b4') plays c3-b4. */
 export async function tap(page: Page, ...squares: string[]): Promise<void> {
   for (const square of squares) await page.locator(`button[data-square="${square}"]`).click();
 }

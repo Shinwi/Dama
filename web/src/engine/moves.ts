@@ -1,4 +1,4 @@
-import { isOnBoard, isKing, rowOf, colOf, squareIndex, squareName } from './board';
+import { BOARD_SIZE, isOnBoard, isKing, rowOf, colOf, squareIndex, squareName } from './board';
 import { BoardArray, Cell, LIGHT, Move, Side } from './types';
 
 type Dir = readonly [number, number];
@@ -15,7 +15,7 @@ function forwardDirs(side: Side): readonly Dir[] {
 }
 
 function farRow(side: Side): number {
-  return side === LIGHT ? 9 : 0;
+  return side === LIGHT ? BOARD_SIZE - 1 : 0;
 }
 
 interface Hop {

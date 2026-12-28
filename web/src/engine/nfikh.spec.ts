@@ -18,8 +18,8 @@ function play(state: GameState, notation: string): GameState {
 const names = (squares: number[]) => squares.map(squareName).sort();
 
 describe('nfikh', () => {
-  // Light c3 can take d4 (c3xe5); Dark j10 is just somewhere to move.
-  const missable = { light: ['c3', 'a1'], dark: ['d4', 'j10'] };
+  // Light c3 can take d4 (c3xe5); Dark h8 is just somewhere to move.
+  const missable = { light: ['c3', 'a1'], dark: ['d4', 'h8'] };
 
   it('a capture skipped leaves the piece that could have captured forfeitable', () => {
     const next = play(stateAt(missable), 'a1-b2');
@@ -33,14 +33,14 @@ describe('nfikh', () => {
   });
 
   it('every piece that could have captured is forfeitable', () => {
-    // c3 can take d4, g3 can take h4.
-    const next = play(stateAt({ light: ['c3', 'g3', 'a1'], dark: ['d4', 'h4'] }), 'a1-b2');
-    expect(names(next.forfeitable)).toEqual(['c3', 'g3']);
+    // c3 can take d4, e3 can take f4.
+    const next = play(stateAt({ light: ['c3', 'e3', 'a1'], dark: ['d4', 'f4'] }), 'a1-b2');
+    expect(names(next.forfeitable)).toEqual(['c3', 'e3']);
   });
 
   it('nothing is forfeitable after a capture, or when no capture was available', () => {
     expect(play(stateAt(missable), 'c3xe5').forfeitable).toEqual([]);
-    expect(play(stateAt({ light: ['a1'], dark: ['j10'] }), 'a1-b2').forfeitable).toEqual([]);
+    expect(play(stateAt({ light: ['a1'], dark: ['h8'] }), 'a1-b2').forfeitable).toEqual([]);
   });
 
   it('taking a piece removes it and it is still the same side to move', () => {
@@ -59,13 +59,13 @@ describe('nfikh', () => {
 
   it('the chance is gone once the side to move plays a move instead', () => {
     const afterMiss = play(stateAt(missable), 'a1-b2');
-    const afterReply = play(afterMiss, 'j10-i9');
+    const afterReply = play(afterMiss, 'h8-g7');
     expect(afterReply.forfeitable).toEqual([]);
   });
 
   it('a side with no move is not lost while taking a piece by nfikh would free one', () => {
-    // Light a9 is blocked by Dark b10, which (say) skipped a capture last move.
-    const blocked: GameState = { ...stateAt({ light: ['a9'], dark: ['b10'] }), forfeitable: [parseSquare('b10')] };
+    // Light a7 is blocked by Dark b8, which (say) skipped a capture last move.
+    const blocked: GameState = { ...stateAt({ light: ['a7'], dark: ['b8'] }), forfeitable: [parseSquare('b8')] };
     expect(outcome(blocked).kind).toBe('ongoing');
     expect(outcome({ ...blocked, forfeitable: [] })).toEqual({ kind: 'win', winner: DARK });
   });
@@ -74,16 +74,16 @@ describe('nfikh', () => {
 describe('chooseTurn and nfikh', () => {
   it('takes a free piece by nfikh', () => {
     // Dark skipped a capture with h6; Light takes it, then moves.
-    const board = boardFrom({ light: ['a1', 'c1'], dark: ['h6', 'j10'] });
-    for (const difficulty of ['novice', 'very-good'] as const) {
+    const board = boardFrom({ light: ['a1', 'c1'], dark: ['h6', 'h8'] });
+    for (const difficulty of ['hard', 'very-hard'] as const) {
       const turn = chooseTurn(board, LIGHT, [parseSquare('h6')], { difficulty, strictMode: false, timeBudgetMs: 100 });
       expect(turn?.nfikh).toBe(parseSquare('h6'));
     }
   });
 
   it('never takes a piece that is not forfeitable', () => {
-    const board = boardFrom({ light: ['a1', 'c1'], dark: ['h6', 'j10'] });
-    const turn = chooseTurn(board, LIGHT, [], { difficulty: 'very-good', strictMode: false, timeBudgetMs: 50 });
+    const board = boardFrom({ light: ['a1', 'c1'], dark: ['h6', 'h8'] });
+    const turn = chooseTurn(board, LIGHT, [], { difficulty: 'very-hard', strictMode: false, timeBudgetMs: 50 });
     expect(turn?.nfikh).toBeNull();
   });
 });

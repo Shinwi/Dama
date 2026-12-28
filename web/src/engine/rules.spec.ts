@@ -27,23 +27,23 @@ describe('rules-cases.json', () => {
 });
 
 describe('opening position', () => {
-  it('gives Light 9 legal moves', () => {
-    expect(generateLegalMoves(createInitialBoard(), LIGHT, false)).toHaveLength(9);
+  it('gives Light 7 legal moves', () => {
+    expect(generateLegalMoves(createInitialBoard(), LIGHT, false)).toHaveLength(7);
   });
 
-  it('gives Dark 9 legal moves', () => {
-    expect(generateLegalMoves(createInitialBoard(), DARK, false)).toHaveLength(9);
+  it('gives Dark 7 legal moves', () => {
+    expect(generateLegalMoves(createInitialBoard(), DARK, false)).toHaveLength(7);
   });
 });
 
 describe('promotion', () => {
-  it('promotes a light man that ends its move on rank 10', () => {
-    const board = boardFrom({ light: ['e9'] });
+  it('promotes a light man that ends its move on rank 8', () => {
+    const board = boardFrom({ light: ['e7'] });
     const moves = generateLegalMoves(board, LIGHT, false);
-    const toF10 = moves.find((m) => m.to === parseSquare('f10'));
-    expect(toF10?.promotes).toBe(true);
-    const next = applyMove(board, toF10!);
-    expect(next[parseSquare('f10')]).toBe(2);
+    const toF8 = moves.find((m) => m.to === parseSquare('f8'));
+    expect(toF8?.promotes).toBe(true);
+    const next = applyMove(board, toF8!);
+    expect(next[parseSquare('f8')]).toBe(2);
   });
 
   it('promotes a dark man that ends its move on rank 1', () => {
@@ -56,13 +56,13 @@ describe('promotion', () => {
   });
 
   it('promotes a man whose capture lands on the far row: it cannot jump on backwards', () => {
-    const board = boardFrom({ light: ['d8'], dark: ['e9', 'g9'] });
+    const board = boardFrom({ light: ['d6'], dark: ['e7', 'g7'] });
     const move = generateLegalMoves(board, LIGHT, false).find((m) => m.captures.length > 0)!;
-    expect(move.to).toBe(parseSquare('f10'));
+    expect(move.to).toBe(parseSquare('f8'));
     expect(move.promotes).toBe(true);
     const next = applyMove(board, move);
-    expect(next[parseSquare('f10')]).toBe(2);
-    expect(next[parseSquare('g9')]).toBe(-1);
+    expect(next[parseSquare('f8')]).toBe(2);
+    expect(next[parseSquare('g7')]).toBe(-1);
   });
 });
 

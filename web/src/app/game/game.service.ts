@@ -1,3 +1,4 @@
+import { normalizeDifficulty } from '../../engine/ai';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AiClient } from '../ai/ai-client';
 import { AudioService } from '../audio/audio.service';
@@ -99,7 +100,9 @@ function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return fallback;
-    return { ...fallback, ...(JSON.parse(raw) as Partial<Settings>) };
+    const saved = { ...fallback, ...(JSON.parse(raw) as Partial<Settings>) };
+    // Older saves name levels that no longer exist (novice, very-good).
+    return { ...saved, difficulty: normalizeDifficulty(saved.difficulty) };
   } catch {
     return fallback;
   }

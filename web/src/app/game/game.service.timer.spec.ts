@@ -44,7 +44,7 @@ describe('GameService move timer (offline)', () => {
 
   it('skips the turn when the time is up', () => {
     const { service, wait } = setUp({ mode: 'pvp', moveTime: 30 });
-    service.tapSquare(sq('b4')); // picked up a piece, then ran out of time
+    service.tapSquare(sq('c3')); // picked up a piece, then ran out of time
     wait(30_000);
     expect(service.state().toMove).toBe(DARK);
     expect(service.lastTimeout()).toBe(LIGHT);
@@ -57,8 +57,8 @@ describe('GameService move timer (offline)', () => {
   it('three time-outs in a row lose the game', () => {
     const { service, wait } = setUp({ mode: 'pvp', moveTime: 30 });
     const blackMoves = [
-      ['c7', 'b6'],
       ['b6', 'a5'],
+      ['d6', 'c5'],
     ];
     for (const [from, to] of blackMoves) {
       wait(30_000); // White's turn skipped
@@ -82,8 +82,8 @@ describe('GameService move timer (offline)', () => {
 
   it('waits for a move to land before the next clock starts', () => {
     const { service, wait } = setUp({ mode: 'pvp', moveTime: 30 });
+    service.tapSquare(sq('c3'));
     service.tapSquare(sq('b4'));
-    service.tapSquare(sq('a5'));
     expect(service.turnClock()).toBeNull(); // still sliding
     wait(40_000);
     expect(service.state().toMove).toBe(DARK); // nobody's time ran out meanwhile
@@ -106,11 +106,11 @@ describe('GameService taps made while a move is still sliding (issue #32)', () =
 
   it('plays them once the move has landed, a move at a time', () => {
     const { service } = setUp({ mode: 'pvp', moveTime: 0 });
-    for (const square of ['b4', 'a5', 'c7', 'b6', 'j4', 'i5']) service.tapSquare(sq(square));
-    service.boardSettled(); // b4-a5 lands: c7-b6 is played
-    expect(service.lastMove()?.from).toBe(sq('c7'));
-    service.boardSettled(); // c7-b6 lands: j4-i5 is played
-    expect(service.lastMove()?.from).toBe(sq('j4'));
+    for (const square of ['c3', 'b4', 'b6', 'a5', 'e3', 'f4']) service.tapSquare(sq(square));
+    service.boardSettled(); // c3-b4 lands: b6-a5 is played
+    expect(service.lastMove()?.from).toBe(sq('b6'));
+    service.boardSettled(); // b6-a5 lands: e3-f4 is played
+    expect(service.lastMove()?.from).toBe(sq('e3'));
     service.boardSettled();
     expect(service.plies()).toHaveLength(3);
     expect(service.state().toMove).toBe(DARK);

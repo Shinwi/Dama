@@ -24,12 +24,12 @@ describe('GameService refused taps', () => {
 
   it('says what is wrong, plays the "nope" sound, and shakes the selected piece', () => {
     const { service, played } = setUp('pvp');
-    service.tapSquare(sq('b4'));
-    service.tapSquare(sq('e5')); // not where b4 can go
+    service.tapSquare(sq('c3'));
+    service.tapSquare(sq('e5')); // not where c3 can go
 
-    expect(service.tapFeedback()).toMatchObject({ square: sq('e5'), shake: sq('b4'), message: "That piece can't go there." });
+    expect(service.tapFeedback()).toMatchObject({ square: sq('e5'), shake: sq('c3'), message: "That piece can't go there." });
     expect(played).toEqual(['nope']);
-    expect(service.selection().selected).toBe(sq('b4')); // still holding it
+    expect(service.selection().selected).toBe(sq('c3')); // still holding it
   });
 
   it('gives each refusal its own id, so the board shakes again', () => {
@@ -52,8 +52,8 @@ describe('GameService refused taps', () => {
 
   it('picking a piece up and putting it down gets no feedback', () => {
     const { service, played } = setUp('pvp');
-    service.tapSquare(sq('b4'));
-    service.tapSquare(sq('b4'));
+    service.tapSquare(sq('c3'));
+    service.tapSquare(sq('c3'));
     expect(service.tapFeedback()).toBeNull();
     expect(played).toEqual([]);
   });
@@ -61,7 +61,7 @@ describe('GameService refused taps', () => {
   it("vs the computer, tapping during the computer's turn says to wait", () => {
     const { service } = setUp('computer');
     const controller = service['controller'];
-    controller.state = { ...controller.state, board: boardFrom({ light: ['c3'], dark: ['j10'] }), toMove: -1 };
+    controller.state = { ...controller.state, board: boardFrom({ light: ['c3'], dark: ['h8'] }), toMove: -1 };
     service.tapSquare(sq('c3'));
     expect(service.tapFeedback()?.message).toBe("Wait for the computer's move.");
   });
