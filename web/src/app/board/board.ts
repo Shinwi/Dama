@@ -64,6 +64,8 @@ const CAPTURE_FADE_MS = 210;
 
 @Component({
   selector: 'app-board',
+  // The board never mirrors: a1 stays bottom-left in Darija too.
+  host: { dir: 'ltr' },
   templateUrl: './board.html',
   styleUrl: './board.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

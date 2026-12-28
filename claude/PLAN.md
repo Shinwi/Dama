@@ -130,8 +130,15 @@ Mockup (Home, Game, Game over, Tournament, Rankings): a private Claude design ca
 - ✅ Night Café game screen: player bars, board, thumb-row actions (Undo / New game / More
   offline; Offer draw / Resign / More online), More sheet (music, strict mode, rules),
   game-over bottom sheet with Rematch. No move list.
-- Next: the new Home screen with the language switch (Darija / English), then local coins
-  and For fun, then the computer tournament.
+- ✅ Darija / English: `app/i18n/` (strings.ts holds both dictionaries, same shape; I18n
+  service, saved as `dama.lang.v1`, first launch follows the phone). Switch on Home and in
+  the game's More sheet. The board stays left to right.
+- ✅ New Home: Quick play (one tap replays the last offline game), tiles Vs computer / 1v1 /
+  Online that open the setup, Back to the lobby.
+- Not translated yet: the board's screen-reader labels and keyboard help, and the online
+  server's error messages (they come from the server in English).
+- Next: local coins and For fun (stakes for the five levels to agree first), then the
+  computer tournament, then the tutorial.
 
 ## Backlog (saved 2026-10-25, the user's pick of ideas for later)
 

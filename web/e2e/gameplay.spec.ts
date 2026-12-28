@@ -76,8 +76,9 @@ test('the home screen sets the board pattern, and Menu goes back to it', async (
   await expect(page.getByTestId('setup-summary')).toHaveText('1v1');
 
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Start game', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   // The choices are remembered.
+  await page.getByRole('group', { name: 'Opponent' }).getByRole('button', { name: '1v1', exact: true }).click();
   await expect(page.getByRole('group', { name: 'Board pattern' }).getByRole('button', { name: 'Green' })).toHaveAttribute('aria-pressed', 'true');
 });
 

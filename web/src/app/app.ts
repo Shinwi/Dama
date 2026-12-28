@@ -28,6 +28,8 @@ import { MAX_TIMEOUTS } from '../engine/game';
 import { RoomResult } from '../protocol/online';
 import { Difficulty } from '../engine/ai';
 import { Nfikh, Settings } from './game/game-controller';
+import { I18n } from './i18n/i18n';
+import { EN, Strings } from './i18n/strings';
 
 @Component({
   selector: 'app-root',
@@ -38,6 +40,8 @@ import { Nfikh, Settings } from './game/game-controller';
 })
 export class App {
   protected readonly game = inject(GameService);
+  protected readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
   private readonly audio = inject(AudioService);
 
   protected readonly LIGHT = LIGHT;
@@ -57,10 +61,10 @@ export class App {
   /** The settings as "you" see them: online, `playerSide` is the side the server gave you. */
   private readonly perspective = computed(() => ({ ...this.game.settings(), playerSide: this.game.playerSide() }));
 
-  protected readonly setupSummary = computed(() => describeSetup(this.perspective()));
+  protected readonly setupSummary = computed(() => describeSetup(this.perspective(), this.i18n.t()));
 
   /** Says what a piece taken by nfikh means, while it's still news. */
-  protected readonly nfikhNote = computed(() => describeNfikh(this.game.lastNfikh(), this.perspective()));
+  protected readonly nfikhNote = computed(() => describeNfikh(this.game.lastNfikh(), this.perspective(), this.i18n.t()));
 
   protected readonly flipped = computed(() => {
     const settings = this.perspective();
@@ -109,37 +113,39 @@ export class App {
   protected readonly captureRings = computed(() => this.nextSquares(true));
 
   protected readonly statusText = computed(() => {
+    const t = this.i18n.t();
+    const status = t.status;
     const settings = this.perspective();
     const state = this.game.state();
     const outcome = this.game.outcome();
     const online = this.game.online();
 
     if (settings.mode === 'online' && online && outcome.kind === 'ongoing') {
-      if (online.connection === 'reconnecting') return 'Connection lost. Reconnecting…';
-      if (online.connection === 'lost') return 'This game is no longer on the server. Leave the room to start a new one.';
-      if (!online.opponentJoined) return `Waiting for your friend to join room ${online.code}…`;
-      if (!online.opponentConnected) return describeOpponentGone(online.opponentGoneSince, this.clock());
-      if (this.game.selection().target !== null) return 'More than one way to get there: tap the way to go.';
-      return state.toMove === online.side ? 'Your move.' : "Opponent's move.";
+      if (online.connection === 'reconnecting') return status.reconnecting;
+      if (online.connection === 'lost') return status.roomGone;
+      if (!online.opponentJoined) return status.waitingForFriend(online.code);
+      if (!online.opponentConnected) return describeOpponentGone(online.opponentGoneSince, this.clock(), t);
+      if (this.game.selection().target !== null) return status.chooseWay;
+      return state.toMove === online.side ? status.yourMove : status.opponentsMove;
     }
 
     if (outcome.kind === 'win') {
       if (settings.mode !== 'pvp') {
-        return outcome.winner === settings.playerSide ? 'You win!' : 'You lose.';
+        return outcome.winner === settings.playerSide ? status.youWin : status.youLose;
       }
-      return `${sideName(outcome.winner)} wins!`;
+      return status.sideWins(sideName(outcome.winner, t));
     }
     if (outcome.kind === 'draw') {
-      return this.game.endReason() === 'draw_agreed' ? 'Draw by agreement.' : 'Draw — 50 moves with no capture.';
+      return this.game.endReason() === 'draw_agreed' ? status.drawAgreed : status.draw50;
     }
 
-    if (this.game.thinking()) return 'Computer is thinking…';
-    if (this.game.selection().target !== null) return 'More than one way to get there: tap the way to go.';
+    if (this.game.thinking()) return status.thinking;
+    if (this.game.selection().target !== null) return status.chooseWay;
 
     if (settings.mode === 'computer') {
-      return state.toMove === settings.playerSide ? 'Your move.' : 'Computer is thinking…';
+      return state.toMove === settings.playerSide ? status.yourMove : status.thinking;
     }
-    return `${sideName(state.toMove)} to move.`;
+    return status.toMove(sideName(state.toMove, t));
   });
 
   /** The latest problem the server reported, once both players are in (the room card shows it before). */
@@ -165,10 +171,11 @@ export class App {
     const counts = this.game.pieceCounts();
     const bottom: Side = settings.mode === 'pvp' ? LIGHT : settings.playerSide;
     const player = (side: Side) => {
-      const name = playerName(side, settings);
-      const colour = sideName(side);
+      const t = this.i18n.t();
+      const name = playerName(side, settings, t);
+      const colour = sideName(side, t);
       const detail =
-        name === 'Computer' ? `${DIFFICULTY_NAMES[settings.difficulty]} · ${colour}` : name === colour ? '' : colour;
+        name === t.computer ? `${t.levels[settings.difficulty]} · ${colour}` : name === colour ? '' : colour;
       return {
         side,
         name,
@@ -200,7 +207,7 @@ export class App {
 
   /** Says whose turn was just skipped because their time ran out, until the next move. */
   protected readonly timeoutNote = computed(() =>
-    describeTimeout(this.game.lastTimeout(), this.game.state().timeouts, this.perspective(), this.game.outcome().kind === 'ongoing'),
+    describeTimeout(this.game.lastTimeout(), this.game.state().timeouts, this.perspective(), this.game.outcome().kind === 'ongoing', this.i18n.t()),
   );
 
   /**
@@ -209,7 +216,7 @@ export class App {
    * slide across it).
    */
   protected readonly gameOver = computed(() =>
-    this.game.moving() ? null : describeGameOver(this.game.outcome(), this.perspective(), this.game.endReason()),
+    this.game.moving() ? null : describeGameOver(this.game.outcome(), this.perspective(), this.game.endReason(), this.i18n.t()),
   );
 
   /**
@@ -376,39 +383,27 @@ export function describeTimeout(
   timeouts: { light: number; dark: number },
   settings: Settings,
   gameOn = true,
+  t: Strings = EN,
 ): string | null {
   if (side === null || !gameOn) return null;
   const count = side === LIGHT ? timeouts.light : timeouts.dark;
-  const inARow = `Time-outs in a row: ${count} of ${MAX_TIMEOUTS}.`;
+  const inARow = t.timeout.inARow(count, MAX_TIMEOUTS);
   if (settings.mode === 'pvp') {
-    return `${sideName(side)} ran out of time: ${sideName((-side) as Side)} to move. ${inARow}`;
+    return t.timeout.pvp(sideName(side, t), sideName((-side) as Side, t), inARow);
   }
-  return side === settings.playerSide
-    ? `You ran out of time: your turn was skipped. ${inARow}`
-    : `${playerName(side, settings)} ran out of time: your move again. ${inARow}`;
+  return side === settings.playerSide ? t.timeout.you(inARow) : t.timeout.them(playerName(side, settings, t), inARow);
 }
 
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+function sideName(side: Side, t: Strings = EN): string {
+  return side === LIGHT ? t.white : t.black;
 }
 
-function sideName(side: typeof LIGHT | typeof DARK): string {
-  return side === LIGHT ? 'White' : 'Black';
-}
-
-export const DIFFICULTY_NAMES: Record<Difficulty, string> = {
-  beginner: 'Beginner',
-  easy: 'Easy',
-  intermediate: 'Intermediate',
-  hard: 'Hard',
-  'very-hard': 'Very hard',
-};
+export const DIFFICULTY_NAMES: Record<Difficulty, string> = EN.levels;
 
 /** "Your opponent lost connection 3 min ago. Waiting for them to come back…" */
-export function describeOpponentGone(since: number | null, now: number): string {
+export function describeOpponentGone(since: number | null, now: number, t: Strings = EN): string {
   const minutes = since === null ? 0 : Math.floor((now - since) / 60_000);
-  const when = minutes < 1 ? '' : ` ${minutes} min ago`;
-  return `Your opponent lost connection${when}. Waiting for them to come back…`;
+  return t.status.opponentGone(minutes);
 }
 
 /** A room code from the page's query string (`?room=K7QX`), or null. */
@@ -418,25 +413,23 @@ export function inviteCodeFrom(search: string): string | null {
 }
 
 /** One line for the game screen saying what was picked on the home screen. */
-export function describeSetup(settings: Settings): string {
-  if (settings.mode === 'pvp') return '1v1';
-  if (settings.mode === 'online') return `Online · You play ${sideName(settings.playerSide)}`;
+export function describeSetup(settings: Settings, t: Strings = EN): string {
+  if (settings.mode === 'pvp') return t.setup.pvp;
+  if (settings.mode === 'online') return t.setup.online(sideName(settings.playerSide, t));
   // Which colour you play is on your player bar.
-  return `Vs computer · ${DIFFICULTY_NAMES[settings.difficulty]}`;
+  return t.setup.computer(t.levels[settings.difficulty]);
 }
 
 /** Pure, like describeGameOver: what to say about a piece just taken by nfikh. */
-export function describeNfikh(nfikh: Nfikh | null, settings: Settings): string | null {
+export function describeNfikh(nfikh: Nfikh | null, settings: Settings, t: Strings = EN): string | null {
   if (!nfikh) return null;
   const square = squareName(nfikh.square);
   if (settings.mode !== 'pvp') {
-    const them = settings.mode === 'online' ? 'your opponent' : 'the computer';
-    return nfikh.by === settings.playerSide
-      ? `Nfikh! You took ${them}'s piece on ${square}: it missed a capture.`
-      : `Nfikh! ${capitalize(them)} took your piece on ${square}: you missed a capture.`;
+    const them = settings.mode === 'online' ? t.nfikh.yourOpponent : t.nfikh.theComputer;
+    return nfikh.by === settings.playerSide ? t.nfikh.youTook(them, square) : t.nfikh.theyTook(them, square);
   }
   const loser = nfikh.by === LIGHT ? DARK : LIGHT;
-  return `Nfikh! ${sideName(nfikh.by)} took ${sideName(loser)}'s piece on ${square}: it missed a capture.`;
+  return t.nfikh.sideTook(sideName(nfikh.by, t), sideName(loser, t), square);
 }
 
 export interface GameOverInfo {
@@ -453,41 +446,39 @@ export function describeGameOver(
   outcome: Outcome,
   settings: Settings,
   reason: RoomResult['kind'] | null = null,
+  t: Strings = EN,
 ): GameOverInfo | null {
+  const o = t.over;
   if (outcome.kind === 'draw') {
-    return {
-      variant: 'neutral',
-      title: 'Draw',
-      subtitle: reason === 'draw_agreed' ? 'Draw by agreement.' : '50 moves in a row with no capture and no man moving.',
-    };
+    return { variant: 'neutral', title: o.draw, subtitle: reason === 'draw_agreed' ? o.drawAgreed : o.draw50 };
   }
   if (outcome.kind !== 'win') return null;
 
   if (settings.mode !== 'pvp') {
     const youWon = outcome.winner === settings.playerSide;
-    const them = settings.mode === 'online' ? 'Your opponent' : 'The computer';
+    const them = settings.mode === 'online' ? o.yourOpponent : o.theComputer;
     const subtitle = outcome.onTime
       ? youWon
-        ? `${them} ran out of time ${MAX_TIMEOUTS} turns in a row.`
-        : `You ran out of time ${MAX_TIMEOUTS} turns in a row.`
+        ? o.themOutOfTime(them, MAX_TIMEOUTS)
+        : o.youOutOfTime(MAX_TIMEOUTS)
       : reason === 'resigned'
         ? youWon
-          ? 'Your opponent resigned.'
-          : 'You resigned.'
+          ? o.themResigned
+          : o.youResigned
         : reason === 'abandoned'
           ? youWon
-            ? "Your opponent didn't come back."
-            : "You didn't come back in time."
+            ? o.themGone
+            : o.youGone
           : youWon
-            ? `${them} has no legal move left.`
-            : 'You have no legal move left.';
-    return { variant: youWon ? 'win' : 'loss', title: youWon ? 'You win!' : 'You lose', subtitle };
+            ? o.themNoMoves(them)
+            : o.youNoMoves;
+    return { variant: youWon ? 'win' : 'loss', title: youWon ? o.youWin : o.youLose, subtitle };
   }
 
   const loser = outcome.winner === LIGHT ? DARK : LIGHT;
   return {
     variant: 'win',
-    title: `${sideName(outcome.winner)} wins!`,
-    subtitle: outcome.onTime ? `${sideName(loser)} ran out of time ${MAX_TIMEOUTS} turns in a row.` : `${sideName(loser)} has no legal move left.`,
+    title: o.sideWins(sideName(outcome.winner, t)),
+    subtitle: outcome.onTime ? o.sideOutOfTime(sideName(loser, t), MAX_TIMEOUTS) : o.sideNoMoves(sideName(loser, t)),
   };
 }

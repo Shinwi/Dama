@@ -1,8 +1,5 @@
 <div class="page" [class.playing]="screen() === 'game'">
   @if (screen() === 'home') {
-    <header class="header">
-      <h1 class="title">Dama <span class="arabic" lang="ar" dir="rtl">ضامة</span></h1>
-    </header>
     <app-home
       [settings]="game.settings()"
       [inviteCode]="inviteCode()"
@@ -13,8 +10,8 @@
     ></app-home>
   } @else {
     <header class="top-bar">
-      <button type="button" class="icon-btn" aria-label="Menu" (click)="openMenu()">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+      <button type="button" class="icon-btn" [attr.aria-label]="t().game.menu" (click)="openMenu()">
+        <svg class="flip" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
       </button>
       <div class="top-middle">
         @if (game.online()?.opponentJoined) {
@@ -22,7 +19,7 @@
         }
         <span class="setup-chip" [class.visually-hidden]="game.online()?.opponentJoined" data-testid="setup-summary">{{ setupSummary() }}</span>
       </div>
-      <button type="button" class="icon-btn" aria-label="Sound" [attr.aria-pressed]="game.settings().soundOn" (click)="toggleSound()">
+      <button type="button" class="icon-btn" [attr.aria-label]="t().game.sound" [attr.aria-pressed]="game.settings().soundOn" (click)="toggleSound()">
         @if (game.settings().soundOn) {
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"></path></svg>
         } @else {
@@ -95,9 +92,9 @@
     @if (drawOfferToAnswer()) {
       <app-online-prompt
         data-testid="draw-offer"
-        text="Your opponent offers a draw."
-        yesLabel="Accept"
-        noLabel="Decline"
+        [text]="t().game.drawOfferFromOpponent"
+        [yesLabel]="t().game.accept"
+        [noLabel]="t().game.decline"
         (yes)="answerDraw(true)"
         (no)="answerDraw(false)"
       ></app-online-prompt>
@@ -105,76 +102,75 @@
     @if (canClaimWin()) {
       <app-online-prompt
         data-testid="claim-win"
-        text="Your opponent hasn't come back."
-        yesLabel="Claim win"
-        noLabel="Keep waiting"
+        [text]="t().game.opponentNotBack"
+        [yesLabel]="t().game.claimWin"
+        [noLabel]="t().game.keepWaiting"
         (yes)="claimWin()"
         (no)="keepWaiting()"
       ></app-online-prompt>
     }
 
-    <nav class="actions" aria-label="Game actions">
+    <nav class="actions" [attr.aria-label]="t().game.actions">
       @if (confirmingResign()) {
         <button type="button" class="action danger" (click)="resign()">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>Yes, resign
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>{{ t().game.yesResign }}
         </button>
         <button type="button" class="action" (click)="cancelResign()">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Keep playing
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>{{ t().game.keepPlaying }}
         </button>
       } @else {
         @if (game.settings().mode === 'computer') {
           <button type="button" class="action" (click)="undo()" [disabled]="!game.canUndo() || game.thinking()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2"></path></svg>Undo
+            <svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2"></path></svg>{{ t().game.undo }}
           </button>
         }
         @if (!game.online()) {
           <button type="button" class="action" (click)="newGame()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"></path></svg>New game
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"></path></svg>{{ t().game.newGame }}
           </button>
         }
         @if (onlineGameOn()) {
           <button type="button" class="action" (click)="offerDraw()" [disabled]="game.online()?.drawOffer === 'you'">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg>{{ game.online()?.drawOffer === 'you' ? 'Draw offered' : 'Offer draw' }}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"></path></svg>{{ game.online()?.drawOffer === 'you' ? t().game.drawOffered : t().game.offerDraw }}
           </button>
           <button type="button" class="action" (click)="resign()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>Resign
+            <svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>{{ t().game.resign }}
           </button>
         }
         @if (game.online() && !game.online()!.opponentJoined) {
           <button type="button" class="action" (click)="openMenu()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Leave room
+            <svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>{{ t().game.leaveRoom }}
           </button>
         }
         <button type="button" class="action" aria-haspopup="dialog" [attr.aria-expanded]="moreOpen()" (click)="moreOpen.set(true)">
-          <svg viewBox="0 0 24 24" aria-hidden="true" class="filled"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg>More
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="filled"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg>{{ t().game.more }}
         </button>
       }
     </nav>
 
     @if (moreOpen()) {
       <div class="sheet-backdrop" (click)="moreOpen.set(false)"></div>
-      <section class="sheet more-sheet" role="dialog" aria-modal="true" aria-label="More" (keydown.escape)="moreOpen.set(false)">
+      <section class="sheet more-sheet" role="dialog" aria-modal="true" [attr.aria-label]="t().game.more" (keydown.escape)="moreOpen.set(false)">
         <div class="grabber" aria-hidden="true"></div>
         <div class="sheet-row">
           <button type="button" class="pill" [attr.aria-pressed]="game.settings().musicOn" (click)="toggleMusic()">
-            <span aria-hidden="true">🎵</span> Music
+            <span aria-hidden="true">🎵</span> {{ t().game.music }}
           </button>
-          <button type="button" class="pill" #closeMore (click)="moreOpen.set(false)">Close</button>
+          <button type="button" class="pill" [attr.lang]="t().lang === 'ar' ? 'en' : 'ar'" [attr.aria-label]="t().switchLanguage" (click)="i18n.toggle()">
+            {{ t().otherLanguage }}
+          </button>
+          <button type="button" class="pill" #closeMore (click)="moreOpen.set(false)">{{ t().game.close }}</button>
         </div>
         <label class="strict-toggle">
           <input type="checkbox" [checked]="game.state().strictMode" [disabled]="!!game.online()" (change)="toggleStrictMode()" />
-          Strict mode — if you capture, you must take the most pieces you can
+          {{ t().game.strictMode }}
         </label>
         <details class="rules">
-          <summary>Rules</summary>
+          <summary>{{ t().game.rules }}</summary>
           <ul>
-            <li>Men move one square diagonally forward, and capture forward only, by jumping an adjacent enemy piece.</li>
-            <li>Capturing is optional, but a piece that starts capturing must keep capturing while it can.</li>
-            <li><strong>Nfikh</strong>: if your opponent could have captured and didn't, tap the piece that could have captured to take it off the board, then make your move. Only on the very next turn.</li>
-            <li>A man only becomes a king if its move ends on the far row.</li>
-            <li>Kings fly any distance along a diagonal, and capture at any distance, in any direction.</li>
-            <li>You lose if you have no legal move. 50 quiet moves in a row (no capture, no man move) is a draw.</li>
-            <li>With a move timer, running out of time skips your turn. Three skipped turns in a row lose the game.</li>
+            @for (rule of t().game.rulesList; track $index) {
+              <li>{{ rule }}</li>
+            }
           </ul>
         </details>
       </section>

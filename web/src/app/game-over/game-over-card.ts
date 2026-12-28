@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, viewChild } from '@angular/core';
+import { I18n } from '../i18n/i18n';
 import type { GameOverInfo } from '../app';
 
 /**
@@ -13,6 +14,7 @@ import type { GameOverInfo } from '../app';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GameOverCard {
+  protected readonly t = inject(I18n).t;
   readonly info = input.required<GameOverInfo>();
   /** Online: rematch requests instead of New game. Null offline. */
   readonly rematch = input<{ you: boolean; opponent: boolean } | null>(null);

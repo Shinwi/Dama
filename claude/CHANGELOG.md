@@ -3,6 +3,27 @@
 Chronological log of what we've done and decided in this project, across Claude Code
 sessions. Newest entries at the top. See `PLAN.md` for what's next.
 
+## 2026-12-28 (later)
+
+Stage 1 continued, same branch (PR #52).
+
+- **Two languages:** `web/src/app/i18n/strings.ts` has an English and a Darija dictionary of
+  the same shape (sentences with a name, a square or a count are functions); `I18n` (root
+  service) holds the language as a signal, saves it (`dama.lang.v1`), starts from the
+  phone's language, and sets `lang`/`dir` on <html>. Pure text helpers (describeGameOver,
+  describeNfikh, describeTimeout, describeSetup, describeMove, playerName,
+  describeMoveTime) take the dictionary as a last argument, English by default, so their
+  tests didn't change. The board host is `dir="ltr"`, clocks, scores and room codes too;
+  arrow icons (`.flip`) mirror in Darija.
+- **Home:** a lobby (title, language pill, Quick play card with Play and Change, a tile per
+  opponent) and a setup view per opponent (the old steps, Start game, Back). An invite link
+  opens the online setup directly. The title moved from App into Home.
+- e2e helper `startGame` now taps the opponent's tile (Vs computer by default). New
+  `e2e/home.spec.ts`: Quick play, tile → setup → Back, switching to Darija (rtl, remembered
+  on reload, board not mirrored, back to English from More), and an Arabic phone opening in
+  Darija.
+- Tests: engine 62, components 156, e2e 70, all passing; ng build clean.
+
 ## 2026-12-28
 
 Stage 1 of the phone-app redesign (see PLAN.md, "MVP redesign"), branch

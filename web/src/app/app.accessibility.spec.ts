@@ -14,12 +14,12 @@ describe('App accessibility', () => {
     }).compileComponents();
   });
 
-  /** The app opens on the home screen: press Start game to get to the board. */
+  /** The app opens on the home screen: Quick play's Play button gets to the board. */
   function startedApp() {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const start = [...fixture.nativeElement.querySelectorAll('button')].find(
-      (b: HTMLButtonElement) => b.textContent?.trim() === 'Start game',
+      (b: HTMLButtonElement) => b.textContent?.trim() === 'Play',
     ) as HTMLButtonElement;
     start.click();
     fixture.detectChanges();

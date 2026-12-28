@@ -46,7 +46,8 @@ dama/
                        imports. Unit tested with plain Vitest. rules-cases.json drives the
                        rule tests. Will move to shared/ in phase 3.
     src/app/game/      game flow controller + signals-based GameService
-    src/app/home/      home screen: opponent, difficulty/colour, board pattern, Start game
+    src/app/home/      home screen: lobby (Quick play, opponent tiles, language) + setup view
+    src/app/i18n/      English and Darija dictionaries (strings.ts) + the I18n language service
     src/app/board/     board component (inputs in, square-tap output)
     src/app/ai/        web worker + client wrapping src/engine/ai.ts
     src/app/audio/     synthesized sound engine (Web Audio, no audio files)
@@ -76,6 +77,9 @@ dama/
   `data-theme="classic|wood|green"`.
 - No hints about which piece to move (no "must capture" rings): spotting captures, and missed
   ones to take by nfikh, is up to the player.
+- Every visible word comes from `app/i18n/strings.ts` (English and Darija, same shape): add a
+  string to both. Tests run in English (Playwright's default locale). The board never mirrors
+  in Darija (right to left); square names and digits stay as they are.
 - Settings (mode, difficulty, colour, board pattern, sound/music, strict mode) persist to
   `localStorage`. Online seats (room code + token) are kept in `localStorage` too
   (`SeatStore`), so closing Safari doesn't lose them; all tabs of one browser are one player.

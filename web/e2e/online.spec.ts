@@ -100,7 +100,7 @@ test('with no online server, the home screen has no Online option', async ({ pag
   // Give the check time to give up (2 s), then make sure the button never appeared.
   await page.waitForTimeout(2500);
   await expect(opponent.getByRole('button', { name: 'Online' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Start game', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 });
 
 test('an invite link with no online server says online games are unavailable', async ({ page }) => {

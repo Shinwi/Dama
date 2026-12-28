@@ -29,8 +29,8 @@
   --color-border: #2a4038;
   --color-border-strong: #3a554a;
 
-  --font-title: 'Bricolage Grotesque', 'Reem Kufi', 'Segoe UI', sans-serif;
-  --font-body: 'Figtree', 'Segoe UI', sans-serif;
+  --font-title: 'Bricolage Grotesque', 'Noto Kufi Arabic', 'Reem Kufi', 'Segoe UI', sans-serif;
+  --font-body: 'Figtree', 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif;
 
   /* Board coordinates: the strip they sit in beside/below the board, and their size. */
   --coord-gutter: clamp(12px, 3.2vw, 18px);

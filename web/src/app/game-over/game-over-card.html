@@ -16,33 +16,33 @@
 
   @if (rematch(); as rematch) {
     @if (rematch.you) {
-      <p class="request waiting" data-testid="rematch-status" aria-live="polite">Rematch asked. Waiting for your opponent…</p>
+      <p class="request waiting" data-testid="rematch-status" aria-live="polite">{{ t().over.rematchAsked }}</p>
       <div class="buttons">
-        <button type="button" class="secondary" #first (click)="answerRematch.emit(false)">Cancel</button>
-        <button type="button" class="secondary" (click)="menu.emit()">Home</button>
+        <button type="button" class="secondary" #first (click)="answerRematch.emit(false)">{{ t().over.cancel }}</button>
+        <button type="button" class="secondary" (click)="menu.emit()">{{ t().over.home }}</button>
       </div>
     } @else if (rematch.opponent) {
-      <p class="request" data-testid="rematch-status" aria-live="polite">Your opponent wants a rematch.</p>
+      <p class="request" data-testid="rematch-status" aria-live="polite">{{ t().over.rematchWanted }}</p>
       <button type="button" class="main" #first (click)="answerRematch.emit(true)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"></path></svg>Rematch
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"></path></svg>{{ t().over.rematch }}
       </button>
       <div class="buttons">
-        <button type="button" class="secondary" (click)="answerRematch.emit(false)">No thanks</button>
+        <button type="button" class="secondary" (click)="answerRematch.emit(false)">{{ t().over.noThanks }}</button>
       </div>
     } @else {
       <button type="button" class="main" #first (click)="answerRematch.emit(true)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"></path></svg>Rematch
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"></path></svg>{{ t().over.rematch }}
       </button>
       <div class="buttons">
-        <button type="button" class="secondary" (click)="menu.emit()">Home</button>
+        <button type="button" class="secondary" (click)="menu.emit()">{{ t().over.home }}</button>
       </div>
     }
   } @else {
     <button type="button" class="main" #first (click)="newGame.emit()">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"></path></svg>Rematch
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"></path></svg>{{ t().over.rematch }}
     </button>
     <div class="buttons">
-      <button type="button" class="secondary" (click)="menu.emit()">Home</button>
+      <button type="button" class="secondary" (click)="menu.emit()">{{ t().over.home }}</button>
     </div>
   }
 </section>

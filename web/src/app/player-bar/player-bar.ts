@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { I18n } from '../i18n/i18n';
 import { LIGHT, Side } from '../../engine/types';
 import { LOW_TIME_MS } from '../game/game.service';
 
@@ -21,11 +22,12 @@ import { LOW_TIME_MS } from '../game/game.service';
       class="score"
       [class.none]="captured() === 0"
       [attr.data-testid]="'score-' + color()"
-      [attr.aria-label]="name() + ' captured ' + captured()"
+      dir="ltr"
+      [attr.aria-label]="t().game.captured(name(), captured())"
       >{{ captured() }}</span
     >
     @if (clockText() !== null) {
-      <span class="clock" [attr.data-testid]="'clock-' + color()" [attr.aria-label]="name() + ' clock ' + clockText()">{{ clockText() }}</span>
+      <span class="clock" dir="ltr" [attr.data-testid]="'clock-' + color()" [attr.aria-label]="t().game.clock(name(), clockText()!)">{{ clockText() }}</span>
     }
   `,
   styles: `
@@ -117,6 +119,7 @@ import { LOW_TIME_MS } from '../game/game.service';
   },
 })
 export class PlayerBar {
+  protected readonly t = inject(I18n).t;
   readonly side = input.required<Side>();
   /** "You", "Opponent", "Computer", or the colour in 1v1. */
   readonly name = input.required<string>();
@@ -132,7 +135,8 @@ export class PlayerBar {
   readonly moveTimeMs = input(0);
 
   protected readonly color = computed(() => (this.side() === LIGHT ? 'light' : 'dark'));
-  protected readonly initial = computed(() => [...this.name()][0]?.toUpperCase() ?? '');
+  /** The avatar's letter: the name's first, after the Arabic article "ال" (الكمبيوتر → ك). */
+  protected readonly initial = computed(() => [...this.name().replace(/^ال(?=.)/, '')][0]?.toUpperCase() ?? '');
   protected readonly low = computed(() => this.active() && this.leftMs() !== null && this.leftMs()! <= LOW_TIME_MS);
   protected readonly clockText = computed(() => {
     if (this.moveTimeMs() <= 0) return null;

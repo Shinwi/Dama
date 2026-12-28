@@ -1,10 +1,10 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { defaultSettings } from '../game/game-controller';
+import { defaultSettings, Settings } from '../game/game-controller';
 import { OnlineServerState } from '../game/game.service';
-import { Home } from './home';
+import { GameSetup, Home } from './home';
 
-describe('Home and the online server', () => {
+describe('Home', () => {
   let fixture: ComponentFixture<Home>;
 
   beforeEach(async () => {
@@ -16,41 +16,57 @@ describe('Home and the online server', () => {
     fixture.componentRef.setInput('settings', defaultSettings());
   });
 
-  async function show(server: OnlineServerState, extra: { mode?: 'online'; inviteCode?: string } = {}) {
-    if (extra.mode) fixture.componentRef.setInput('settings', { ...defaultSettings(), mode: extra.mode });
+  async function show(server: OnlineServerState, extra: { settings?: Partial<Settings>; inviteCode?: string } = {}) {
+    if (extra.settings) fixture.componentRef.setInput('settings', { ...defaultSettings(), ...extra.settings });
     if (extra.inviteCode) fixture.componentRef.setInput('inviteCode', extra.inviteCode);
     fixture.componentRef.setInput('onlineServer', server);
     await fixture.whenStable();
   }
 
   const el = () => fixture.nativeElement as HTMLElement;
-  const button = (name: string) => [...el().querySelectorAll('button')].find((b) => b.textContent?.trim() === name);
-  const pressed = () => el().querySelector('[aria-label="Opponent"] [aria-pressed="true"]')?.textContent?.trim();
+  const text = (e: Element | null | undefined) => e?.textContent?.trim();
+  const button = (name: string) => [...el().querySelectorAll('button')].find((b) => text(b) === name);
+  /** An opponent tile in the lobby, by its title. */
+  const tile = (name: string) => [...el().querySelectorAll<HTMLButtonElement>('.tile')].find((b) => text(b.querySelector('.tile-title')) === name);
+  const heading = () => text(el().querySelector('h1'));
 
-  it('shows Online only once the server has answered', async () => {
+  async function click(target: HTMLButtonElement | undefined) {
+    target!.click();
+    await fixture.whenStable();
+  }
+
+  it('shows the Online tile only once the server has answered', async () => {
     await show('checking');
-    expect(button('Online')).toBeUndefined();
+    expect(tile('Online')).toBeUndefined();
     await show('down');
-    expect(button('Online')).toBeUndefined();
+    expect(tile('Online')).toBeUndefined();
     await show('up');
-    expect(button('Online')).toBeDefined();
+    expect(tile('Online')).toBeDefined();
   });
 
-  it('falls back to Vs computer when the last game was online but the server is not there', async () => {
-    await show('down', { mode: 'online' });
-    expect(pressed()).toBe('Vs computer');
-    expect(button('Start game')).toBeDefined();
+  it('Quick play replays the last offline game; after an online one, it is vs the computer', async () => {
+    const started: GameSetup[] = [];
+    fixture.componentInstance.start.subscribe((setup) => started.push(setup));
+    await show('up', { settings: { mode: 'online', difficulty: 'hard' } });
+    expect(text(el().querySelector('[data-testid="quick-setup"]'))).toBe('Vs computer · Hard');
+    await click(button('Play'));
+    expect(started.map((s) => [s.mode, s.difficulty, s.online])).toEqual([['computer', 'hard', undefined]]);
+  });
 
-    // The server turns up while the home screen is open: Online comes back.
+  it('a tile opens its setup, and Back returns to the lobby', async () => {
     await show('up');
-    expect(pressed()).toBe('Online');
+    await click(tile('1v1'));
+    expect(heading()).toBe('1v1');
+    expect(el().querySelector('[aria-label="Difficulty"]')).toBeNull();
+    await click(el().querySelector<HTMLButtonElement>('[aria-label="Back"]')!);
+    expect(button('Play')).toBeDefined();
   });
 
   it("keeps the player's own pick when the server turns up later", async () => {
-    await show('checking', { mode: 'online' });
-    button('1v1')!.click();
+    await show('checking', { settings: { mode: 'online' } });
+    await click(tile('1v1'));
     await show('up');
-    expect(pressed()).toBe('1v1');
+    expect(heading()).toBe('1v1');
   });
 
   it('explains an invite link that cannot be used', async () => {
@@ -71,17 +87,17 @@ describe('Home and the online server', () => {
     await show('up');
     const emitted: unknown[] = [];
     fixture.componentInstance.start.subscribe((setup) => emitted.push(setup.moveTime));
+    await click(tile('Vs computer'));
     const timer = () => el().querySelector('[aria-label="Move timer"]');
-    expect(timer()?.querySelector('[aria-pressed="true"]')?.textContent?.trim()).toBe('30s');
-    button('1 min')!.click();
-    button('Start game')!.click();
+    expect(text(timer()?.querySelector('[aria-pressed="true"]'))).toBe('30s');
+    await click(button('1 min'));
+    await click(button('Start game'));
     expect(emitted).toEqual([60]);
 
-    button('Online')!.click();
-    await fixture.whenStable();
+    await click(el().querySelector<HTMLButtonElement>('[aria-label="Back"]')!);
+    await click(tile('Online'));
     expect(timer()).not.toBeNull(); // creating a room
-    button('Join room')!.click();
-    await fixture.whenStable();
+    await click(button('Join room'));
     expect(timer()).toBeNull();
   });
 });

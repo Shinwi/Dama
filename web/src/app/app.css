@@ -4,19 +4,6 @@
   padding: 16px 16px 48px;
 }
 
-.title {
-  text-align: center;
-  margin: 4px 0 14px;
-  font-size: clamp(1.8rem, 6vw, 2.4rem);
-  color: var(--color-gold-light);
-}
-
-.title .arabic {
-  color: var(--color-gold);
-  font-size: 0.9em;
-  margin-inline-start: 0.3em;
-}
-
 /* ---- The game screen ---------------------------------------------------------------
    Phone first: one column the height of the screen. A top bar, the other player, the
    board, you, and the actions at the bottom within thumb reach. Nothing else: no wasted
@@ -309,4 +296,9 @@
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Darija reads right to left: arrows point the other way (the board itself never mirrors). */
+:host-context([dir='rtl']) .flip {
+  transform: scaleX(-1);
 }
