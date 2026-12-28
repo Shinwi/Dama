@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChil
 import type { GameOverInfo } from '../app';
 
 /**
- * The card over the board when a game ends: the result, why, and what next. Offline: New game.
- * Online: Rematch (both players must ask; the request shows on the other side) or Back to menu.
+ * The sheet over the board when a game ends: the result, why, and what next: Rematch (a new
+ * game with the same settings; online, both players must ask, and the request shows on the
+ * other side) or Home.
  */
 @Component({
   selector: 'app-game-over-card',

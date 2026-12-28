@@ -81,7 +81,7 @@ test('the home screen sets the board pattern, and Menu goes back to it', async (
   await expect(page.getByRole('group', { name: 'Board pattern' }).getByRole('button', { name: 'Green' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the scoreboard counts captures, and the move list names who played', async ({ page }) => {
+test('the player bars count captures, and the move is read out', async ({ page }) => {
   await startGame(page, { mode: '1v1' });
   await expect(page.getByTestId('name-light')).toHaveText('White');
   await expect(page.getByTestId('score-light')).toHaveText('0');
@@ -90,7 +90,7 @@ test('the scoreboard counts captures, and the move list names who played', async
   await tap(page, 'f6', 'e5');
   await tap(page, 'd4', 'f6');
   await expect(page.getByTestId('score-light')).toHaveText('1');
-  await expect(page.getByTestId('move-list')).toContainText('d4xf6');
+  await expect(page.getByTestId('announcement')).toHaveText('White played d4 takes f6.');
 });
 
 test('taps made while a move is still sliding are all played (issue #32)', async ({ page }) => {
@@ -123,23 +123,36 @@ test('the clocks stay put as captured pieces pile up beside them', async ({ page
   expect(Math.round(after.y)).toBe(Math.round(before.y));
 });
 
-test('captured pieces show in the colour they were: White took black ones, Black white ones', async ({ page }) => {
+test("each player's bar counts the pieces they took", async ({ page }) => {
   await startGame(page, { mode: '1v1' });
   // c3-d4, f6-e5, White takes e5 (d4xf6), then Black takes f6 (g7xe5).
   await tap(page, 'c3', 'd4');
   await tap(page, 'f6', 'e5');
   await tap(page, 'd4', 'f6');
   await tap(page, 'g7', 'e5');
-  await expect(page.getByTestId('score-dark')).toHaveText('1');
-  // The stacks show in the scoreboard on a phone, beside the board on a wide screen.
-  const chip = (label: string) => page.locator(`app-captured-stacks[aria-label="${label}"]:visible .chip`).first();
-  const lightness = async (label: string) =>
-    chip(label).evaluate((el) => {
-      // The middle of the chip's gradient, as 0 (black) … 255 (white).
-      const colours = [...getComputedStyle(el).backgroundImage.matchAll(/rgba?\((\d+), (\d+), (\d+)/g)];
-      const [, r, g, b] = colours[1].map(Number);
-      return (r + g + b) / 3;
-    });
-  expect(await lightness('1 black piece captured')).toBeLessThan(80);
-  expect(await lightness('1 white piece captured')).toBeGreaterThan(180);
+  await expect(page.getByRole('group', { name: 'White' }).getByLabel('White captured 1')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Black' }).getByLabel('Black captured 1')).toBeVisible();
+});
+
+test('no move list: the board, the two players and the actions fill the phone screen', async ({ page }) => {
+  await startGame(page, { mode: 'Vs computer' });
+  await expect(page.getByTestId('move-list')).toHaveCount(0);
+  const actions = page.getByRole('navigation', { name: 'Game actions' });
+  await expect(actions.getByRole('button', { name: 'Undo' })).toBeVisible();
+  await expect(actions.getByRole('button', { name: 'New game' })).toBeVisible();
+  // Everything fits without scrolling.
+  const fits = await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1);
+  expect(fits).toBe(true);
+});
+
+test('More holds music, strict mode and the rules', async ({ page }) => {
+  await startGame(page, { mode: '1v1' });
+  await page.getByRole('button', { name: 'More' }).click();
+  const sheet = page.getByRole('dialog', { name: 'More' });
+  await expect(sheet.getByRole('button', { name: 'Music' })).toBeVisible();
+  await expect(sheet.getByLabel(/Strict mode/)).toBeVisible();
+  await sheet.getByText('Rules').click();
+  await expect(sheet.getByText(/Nfikh/)).toBeVisible();
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(sheet).toHaveCount(0);
 });

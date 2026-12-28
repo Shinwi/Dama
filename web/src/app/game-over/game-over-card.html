@@ -1,35 +1,48 @@
-<div class="game-over" [class.win]="info().variant === 'win'" [class.loss]="info().variant === 'loss'" data-testid="game-over">
-  <div
-    class="game-over-card"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="game-over-title"
-    aria-describedby="game-over-subtitle"
-  >
-    <p class="game-over-title" id="game-over-title">{{ info().title }}</p>
-    <p class="game-over-subtitle" id="game-over-subtitle">{{ info().subtitle }}</p>
-
-    @if (rematch(); as rematch) {
-      @if (rematch.you) {
-        <p class="request waiting" data-testid="rematch-status" aria-live="polite">Rematch asked. Waiting for your opponent…</p>
-        <div class="buttons">
-          <button type="button" class="secondary" #first (click)="answerRematch.emit(false)">Cancel</button>
-          <button type="button" class="secondary" (click)="menu.emit()">Back to menu</button>
-        </div>
-      } @else if (rematch.opponent) {
-        <p class="request" data-testid="rematch-status" aria-live="polite">Your opponent wants a rematch.</p>
-        <div class="buttons">
-          <button type="button" #first (click)="answerRematch.emit(true)">Rematch</button>
-          <button type="button" class="secondary" (click)="answerRematch.emit(false)">No thanks</button>
-        </div>
-      } @else {
-        <div class="buttons">
-          <button type="button" #first (click)="answerRematch.emit(true)">Rematch</button>
-          <button type="button" class="secondary" (click)="menu.emit()">Back to menu</button>
-        </div>
-      }
-    } @else {
-      <button type="button" #first (click)="newGame.emit()">New game</button>
-    }
+<section
+  class="sheet"
+  [class.win]="info().variant === 'win'"
+  [class.loss]="info().variant === 'loss'"
+  data-testid="game-over"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="game-over-title"
+  aria-describedby="game-over-subtitle"
+>
+  <div class="grabber" aria-hidden="true"></div>
+  <div class="result">
+    <h2 class="title" id="game-over-title">{{ info().title }}</h2>
+    <p class="subtitle" id="game-over-subtitle">{{ info().subtitle }}</p>
   </div>
-</div>
+
+  @if (rematch(); as rematch) {
+    @if (rematch.you) {
+      <p class="request waiting" data-testid="rematch-status" aria-live="polite">Rematch asked. Waiting for your opponent…</p>
+      <div class="buttons">
+        <button type="button" class="secondary" #first (click)="answerRematch.emit(false)">Cancel</button>
+        <button type="button" class="secondary" (click)="menu.emit()">Home</button>
+      </div>
+    } @else if (rematch.opponent) {
+      <p class="request" data-testid="rematch-status" aria-live="polite">Your opponent wants a rematch.</p>
+      <button type="button" class="main" #first (click)="answerRematch.emit(true)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"></path></svg>Rematch
+      </button>
+      <div class="buttons">
+        <button type="button" class="secondary" (click)="answerRematch.emit(false)">No thanks</button>
+      </div>
+    } @else {
+      <button type="button" class="main" #first (click)="answerRematch.emit(true)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"></path></svg>Rematch
+      </button>
+      <div class="buttons">
+        <button type="button" class="secondary" (click)="menu.emit()">Home</button>
+      </div>
+    }
+  } @else {
+    <button type="button" class="main" #first (click)="newGame.emit()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"></path></svg>Rematch
+    </button>
+    <div class="buttons">
+      <button type="button" class="secondary" (click)="menu.emit()">Home</button>
+    </div>
+  }
+</section>

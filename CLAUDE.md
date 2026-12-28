@@ -70,8 +70,8 @@ dama/
 - Testability hooks for Playwright: squares are buttons with `data-square="b4"`; pieces have
   `data-testid="piece"`, `data-square`, `data-color="light|dark"`, `data-king`; status line has
   `data-testid="status"`; the nfikh message has `data-testid="nfikh-note"`, a skipped turn's
-  `data-testid="timeout-note"`. The scoreboard has `name-light|dark`, `score-light|dark` (pieces
-  captured) and `clock-light|dark`; the move list `data-testid="move-list"`; the room chip
+  `data-testid="timeout-note"`. The two player bars have `name-light|dark`, `score-light|dark`
+  (pieces captured) and `clock-light|dark`; there is no move list; the room chip
   (once both players are in) `room-chip`, with `room-code` inside. The board has
   `data-theme="classic|wood|green"`.
 - No hints about which piece to move (no "must capture" rings): spotting captures, and missed

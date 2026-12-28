@@ -113,12 +113,25 @@ Decisions the user made, replacing the old phase plan where they differ:
   your move = نوبتك; Resign = استسلام. In the app: a small signals-based
   translation service with one dictionary per language, switchable at runtime (not Angular's
   build-time i18n, which needs one build per language), plus `dir`/`lang` on `<html>`.
+- **Computer: five levels** (asked 2026-12-28): Beginner, Easy, Intermediate, Hard, Very hard.
+  All beatable, and none plays the same game twice: the lower levels blunder, forget nfikh
+  and play random moves on purpose; every level picks among near-equal moves at random.
+  The coin stakes above were set for three levels: the stakes for five are still to agree.
 - **Order:** (1) 8×8, new layout, local coins vs computer, For fun, computer tournament,
   tutorial; (2) accounts + database: online stakes, rating, leaderboards; (3) Capacitor
   build for the app stores.
 
 Mockup (Home, Game, Game over, Tournament, Rankings): a private Claude design canvas
-"Dama phone app design", awaiting the user's approval.
+"Dama phone app design".
+
+**Stage 1 progress** (branch `claude/eager-mccarthy-7djz5b`):
+- ✅ 8×8 everywhere (engine, board, server, tests).
+- ✅ Five computer levels.
+- ✅ Night Café game screen: player bars, board, thumb-row actions (Undo / New game / More
+  offline; Offer draw / Resign / More online), More sheet (music, strict mode, rules),
+  game-over bottom sheet with Rematch. No move list.
+- Next: the new Home screen with the language switch (Darija / English), then local coins
+  and For fun, then the computer tournament.
 
 ## Backlog (saved 2026-10-25, the user's pick of ideas for later)
 

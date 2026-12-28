@@ -293,9 +293,8 @@ test('the move timer: the server skips a turn that runs out, on both screens', a
   });
   await expect(black.getByTestId('timeout-note')).toHaveText('Opponent ran out of time: your move again. Time-outs in a row: 1 of 3.');
   await expect(black.getByTestId('status')).toHaveText('Your move.');
-  await expect(black.getByTestId('move-list')).toContainText('out of time');
 
   await tap(black, 'b6', 'a5');
   await expect(white.getByTestId('timeout-note')).toBeEmpty();
-  await expect(white.getByTestId('move-list')).toContainText('b6-a5');
+  await expect(white.locator('[data-testid="piece"][data-square="a5"]')).toHaveAttribute('data-color', 'dark');
 });

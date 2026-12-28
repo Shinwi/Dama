@@ -55,7 +55,7 @@
   @if (mode() === 'computer') {
     <div class="step">
       <h2 class="step-title">Difficulty</h2>
-      <div class="segmented" role="group" aria-label="Difficulty">
+      <div class="segmented levels" role="group" aria-label="Difficulty">
         @for (level of levels; track level.id) {
           <button type="button" [attr.aria-pressed]="difficulty() === level.id" (click)="difficulty.set(level.id)">{{ level.name }}</button>
         }

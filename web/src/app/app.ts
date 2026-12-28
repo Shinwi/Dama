@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   Injector,
   afterNextRender,
   computed,
@@ -13,11 +14,9 @@ import {
 } from '@angular/core';
 import { Board } from './board/board';
 import { GameSetup, Home } from './home/home';
-import { describeMoveTime, RoomPanel } from './online/room-panel';
+import { RoomPanel } from './online/room-panel';
 import { RoomChip } from './online/room-chip';
-import { Scoreboard, ScoreboardPlayer } from './scoreboard/scoreboard';
-import { CapturedTray } from './scoreboard/captured-tray';
-import { MoveList } from './move-list/move-list';
+import { PlayerBar } from './player-bar/player-bar';
 import { OnlinePrompt } from './online/online-prompt';
 import { GameOverCard } from './game-over/game-over-card';
 import { TapToast } from './tap-toast/tap-toast';
@@ -32,7 +31,7 @@ import { Nfikh, Settings } from './game/game-controller';
 
 @Component({
   selector: 'app-root',
-  imports: [Board, Home, RoomPanel, RoomChip, Scoreboard, CapturedTray, MoveList, TapToast, OnlinePrompt, GameOverCard],
+  imports: [Board, Home, RoomPanel, RoomChip, PlayerBar, TapToast, OnlinePrompt, GameOverCard],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,8 +75,10 @@ export class App {
 
   constructor() {
     // When the game-over card appears, move keyboard (and screen reader) focus to its
-    // "New game" button, rather than leaving it on the board behind the card.
+    // "Rematch" button, rather than leaving it on the board behind the card.
     effect(() => this.gameOverCard()?.focus());
+    // The same for the More sheet: focus goes into it, so Escape and Tab work there.
+    effect(() => this.closeMoreButton()?.nativeElement.focus());
 
     // Each time the home screen is shown, check the online server is there, so its Online
     // button only shows when it is.
@@ -141,13 +142,6 @@ export class App {
     return `${sideName(state.toMove)} to move.`;
   });
 
-  /**
-   * The status line says whose move it is, which the scoreboard already shows: then it's
-   * only there for screen readers. Anything else it says (thinking, reconnecting, the result)
-   * is shown.
-   */
-  protected readonly statusIsTurn = computed(() => /^(Your move\.|Opponent's move\.|(White|Black) to move\.)$/.test(this.statusText()));
-
   /** The latest problem the server reported, once both players are in (the room card shows it before). */
   protected readonly onlineError = computed(() => {
     const online = this.game.online();
@@ -159,49 +153,50 @@ export class App {
     if (this.onlineError()) return 'error';
     if (this.timeoutNote()) return 'timeout';
     if (this.nfikhNote()) return 'nfikh';
-    return this.statusIsTurn() ? null : 'status';
+    return 'status';
   });
 
-  /** The scoreboard's two players: you on the left (White on the left in 1v1), then the other. */
-  protected readonly scoreboardPlayers = computed<readonly [ScoreboardPlayer, ScoreboardPlayer]>(() => {
+  /**
+   * The two player bars: the other player above the board, you below it. In 1v1, Black is
+   * above and White below, as the board is drawn.
+   */
+  protected readonly players = computed(() => {
     const settings = this.perspective();
     const counts = this.game.pieceCounts();
-    const left: Side = settings.mode === 'pvp' ? LIGHT : settings.playerSide;
-    const player = (side: Side): ScoreboardPlayer => {
+    const bottom: Side = settings.mode === 'pvp' ? LIGHT : settings.playerSide;
+    const player = (side: Side) => {
       const name = playerName(side, settings);
+      const colour = sideName(side);
+      const detail =
+        name === 'Computer' ? `${DIFFICULTY_NAMES[settings.difficulty]} · ${colour}` : name === colour ? '' : colour;
       return {
         side,
         name,
+        detail,
         // Every piece starts on the board: what's missing was captured (or taken by nfikh).
         captured: PIECES_PER_SIDE - (side === LIGHT ? counts.dark : counts.light),
-        turnLabel: name === 'You' ? 'Your move' : name === 'Computer' ? 'Thinking…' : 'To move',
       };
     };
-    return [player(left), player((-left) as Side)];
+    return { top: player((-bottom) as Side), bottom: player(bottom) };
   });
 
-  /** The side the scoreboard lights up: nobody's while waiting for the friend, or once it's over. */
-  protected readonly scoreboardToMove = computed(() => {
+  /** The side lit up as the one to move: nobody while waiting for the friend, or once it's over. */
+  protected readonly turnLit = computed(() => {
     const online = this.game.online();
     if ((online && !online.opponentJoined) || this.game.outcome().kind !== 'ongoing') return null;
     return this.game.state().toMove;
   });
 
-  protected readonly scoreboardClock = computed(() => {
+  /** The time left on a side's running clock, or null when theirs isn't running. */
+  protected clockFor(side: Side): number | null {
     const clock = this.game.turnClock();
     const left = this.game.turnLeftMs();
-    return clock && left !== null ? { side: clock.side, leftMs: left } : null;
-  });
+    return clock && clock.side === side ? left : null;
+  }
 
-  protected readonly moveNumber = computed(() => Math.floor(this.game.plies().length / 2) + 1);
-
-  /** Who plays White and Black, for the move list's columns. */
-  protected readonly moveListNames = computed(() => {
-    const settings = this.perspective();
-    return { light: playerName(LIGHT, settings), dark: playerName(DARK, settings) };
-  });
-
-  protected readonly moveTimeNote = computed(() => describeMoveTime(this.game.moveTimeMs()));
+  /** The More sheet: music, strict mode and the rules. */
+  protected readonly moreOpen = signal(false);
+  private readonly closeMoreButton = viewChild<ElementRef<HTMLButtonElement>>('closeMore');
 
   /** Says whose turn was just skipped because their time ran out, until the next move. */
   protected readonly timeoutNote = computed(() =>
@@ -426,7 +421,8 @@ export function inviteCodeFrom(search: string): string | null {
 export function describeSetup(settings: Settings): string {
   if (settings.mode === 'pvp') return '1v1';
   if (settings.mode === 'online') return `Online · You play ${sideName(settings.playerSide)}`;
-  return `Vs computer · ${DIFFICULTY_NAMES[settings.difficulty]} · You play ${sideName(settings.playerSide)}`;
+  // Which colour you play is on your player bar.
+  return `Vs computer · ${DIFFICULTY_NAMES[settings.difficulty]}`;
 }
 
 /** Pure, like describeGameOver: what to say about a piece just taken by nfikh. */

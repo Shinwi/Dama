@@ -26,7 +26,7 @@ describe('App accessibility', () => {
     return fixture;
   }
 
-  it('moves focus to "New game" when the game ends', async () => {
+  it('moves focus to "Rematch" when the game ends', async () => {
     const fixture = startedApp();
     const game = TestBed.inject(GameService);
     const controller = game['controller'];
@@ -37,7 +37,7 @@ describe('App accessibility', () => {
 
     const dialog = fixture.nativeElement.querySelector('[role="dialog"]');
     expect(dialog.getAttribute('aria-labelledby')).toBe('game-over-title');
-    expect(document.activeElement?.textContent?.trim()).toBe('New game');
+    expect(document.activeElement?.textContent?.trim()).toBe('Rematch');
 
     // Starting the new game from the card puts focus back on the board, on its Tab stop.
     (document.activeElement as HTMLButtonElement).click();
