@@ -95,6 +95,8 @@ Decisions the user made, replacing the old phase plan where they differ:
 - **Board 8×8**, 12 pieces each in the first 3 rows; 10×10 is dropped, not kept as an option.
   Every other rule stays (nfikh, men capture forward only, flying kings, strict mode).
 - **Look: Night Café** (`design/night-cafe`, PR #50), phone-first. #49 and #51 are not taken.
+  A second look, "Tabletop" (paper and ink, printed-board-game style), is in the mockup for
+  the user to compare; not decided yet.
 - **Coins:** start with 500. Stakes: Easy ±10, Medium ±25, Hard ±50, Online ±50; draw 0.
   "For fun" mode stakes nothing. Daily bonus, plus a once-a-day top-up to 100 when broke.
   Coins are earned only, never sold. Coins buy tournament entries and, later, cosmetics.
@@ -107,7 +109,8 @@ Decisions the user made, replacing the old phase plan where they differ:
 - **Two languages:** Moroccan Darija in Arabic letters (everyday wording, not formal Arabic;
   right to left) and English. Switch on Home and in Profile; the first launch follows the
   phone's language. The board never mirrors (a1 stays bottom-left); numbers stay 0–9.
-  Word choices: coins = ريال, a game = طرح, Resign = سلّم. In the app: a small signals-based
+  Word choices: coins = ريال, drawn as silver coins; a game = طرح;
+  your move = نوبتك; Resign = استسلام. In the app: a small signals-based
   translation service with one dictionary per language, switchable at runtime (not Angular's
   build-time i18n, which needs one build per language), plus `dir`/`lang` on `<html>`.
 - **Order:** (1) 8×8, new layout, local coins vs computer, For fun, computer tournament,
