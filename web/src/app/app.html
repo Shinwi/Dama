@@ -156,8 +156,8 @@
           <button type="button" class="pill" [attr.aria-pressed]="game.settings().musicOn" (click)="toggleMusic()">
             <span aria-hidden="true">🎵</span> {{ t().game.music }}
           </button>
-          <button type="button" class="pill" [attr.lang]="t().lang === 'ar' ? 'en' : 'ar'" [attr.aria-label]="t().switchLanguage" (click)="i18n.toggle()">
-            {{ t().otherLanguage }}
+          <button type="button" class="pill lang-pill" [attr.aria-label]="t().switchLanguage" (click)="i18n.toggle()">
+            <app-flag [lang]="t().lang"></app-flag> {{ t().languageName }}
           </button>
           <button type="button" class="pill" #closeMore (click)="moreOpen.set(false)">{{ t().game.close }}</button>
         </div>

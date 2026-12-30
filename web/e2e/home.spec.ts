@@ -22,7 +22,11 @@ test('a tile opens its setup, and Back returns to the lobby', async ({ page }) =
 
 test('the app switches to Darija, right to left, and remembers it', async ({ page }) => {
   await page.goto('/');
+  // The switch shows the flag of the language in use: the UK's for English, Morocco's for Darija.
+  const flag = page.getByRole('button', { name: 'Switch to Darija' }).getByTestId('flag');
+  await expect(flag).toHaveAttribute('data-lang', 'en');
   await page.getByRole('button', { name: 'Switch to Darija' }).click();
+  await expect(page.getByRole('button', { name: 'Switch to English' }).getByTestId('flag')).toHaveAttribute('data-lang', 'ar');
 
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');

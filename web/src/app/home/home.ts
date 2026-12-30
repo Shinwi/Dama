@@ -4,6 +4,7 @@ import { DARK, LIGHT, Side } from '../../engine/types';
 import { BoardTheme, GameMode, MOVE_TIMES, Settings } from '../game/game-controller';
 import { OnlineEntry, OnlineServerState } from '../game/game.service';
 import { I18n } from '../i18n/i18n';
+import { Flag } from '../i18n/flag';
 
 export type GameSetup = Pick<Settings, 'mode' | 'difficulty' | 'playerSide' | 'boardTheme' | 'moveTime'> & {
   /** Set when mode is 'online': make a new room, or join a friend's. */
@@ -19,6 +20,7 @@ export type GameSetup = Pick<Settings, 'mode' | 'difficulty' | 'playerSide' | 'b
  */
 @Component({
   selector: 'app-home',
+  imports: [Flag],
   templateUrl: './home.html',
   styleUrl: './home.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

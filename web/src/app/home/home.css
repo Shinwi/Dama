@@ -51,9 +51,6 @@
   cursor: pointer;
 }
 
-.lang svg {
-  color: var(--color-gold);
-}
 
 .quick {
   display: flex;

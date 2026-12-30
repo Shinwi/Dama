@@ -218,6 +218,13 @@
   cursor: pointer;
 }
 
+.lang-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
 .pill[aria-pressed='true'] {
   border-color: var(--color-gold);
   color: var(--color-gold-light);

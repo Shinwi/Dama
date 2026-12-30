@@ -29,11 +29,12 @@ import { RoomResult } from '../protocol/online';
 import { Difficulty } from '../engine/ai';
 import { Nfikh, Settings } from './game/game-controller';
 import { I18n } from './i18n/i18n';
+import { Flag } from './i18n/flag';
 import { EN, Strings } from './i18n/strings';
 
 @Component({
   selector: 'app-root',
-  imports: [Board, Home, RoomPanel, RoomChip, PlayerBar, TapToast, OnlinePrompt, GameOverCard],
+  imports: [Flag, Board, Home, RoomPanel, RoomChip, PlayerBar, TapToast, OnlinePrompt, GameOverCard],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

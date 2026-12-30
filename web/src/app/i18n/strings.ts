@@ -11,8 +11,8 @@ import type { BoardTheme } from '../game/game-controller';
  */
 export interface Strings {
   lang: 'en' | 'ar';
-  /** The other language's name, written in that language: the switch's label. */
-  otherLanguage: string;
+  /** This language's name, shown beside its flag on the language switch. */
+  languageName: string;
   switchLanguage: string;
 
   white: string;
@@ -188,7 +188,7 @@ export interface Strings {
 
 export const EN: Strings = {
   lang: 'en',
-  otherLanguage: 'الدارجة',
+  languageName: 'English',
   switchLanguage: 'Switch to Darija',
 
   white: 'White',
@@ -372,7 +372,7 @@ export const EN: Strings = {
 
 export const AR: Strings = {
   lang: 'ar',
-  otherLanguage: 'English',
+  languageName: 'الدارجة',
   switchLanguage: 'Switch to English',
 
   white: 'البيض',
