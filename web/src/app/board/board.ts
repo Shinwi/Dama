@@ -48,6 +48,16 @@ interface PieceState {
   lifted?: boolean;
   /** How long this piece's slide to its next square takes, while it's the one moving. */
   hopMs?: number;
+  /** Just promoted: its crown pops in (once; the flag clears when the pop is over). */
+  crowned?: boolean;
+}
+
+/** After a capture of 2 or more pieces: "×3" pops up over the landing square, then goes. */
+export interface ComboView {
+  key: number;
+  count: number;
+  top: number;
+  left: number;
 }
 
 interface PieceView extends PieceState {
@@ -61,6 +71,9 @@ const MOVE_HOP_MS = 170;
 const CAPTURE_HOP_MS = 210;
 /** How long a jumped piece takes to fade out, starting as the mover passes over it. */
 const CAPTURE_FADE_MS = 210;
+/** How long the crown pop (and its ring) and the "×3" counter stay on, as in board.css. */
+const CROWN_MS = 700;
+const COMBO_MS = 1000;
 
 @Component({
   selector: 'app-board',
@@ -296,6 +309,27 @@ export class Board {
     );
   }
 
+  private comboCount = 0;
+  private readonly comboState = signal<{ key: number; count: number; square: number } | null>(null);
+  readonly combo = computed<ComboView | null>(() => {
+    const combo = this.comboState();
+    if (!combo) return null;
+    const flipped = this.flipped();
+    const row = rowOf(combo.square);
+    const col = colOf(combo.square);
+    const visualRow = flipped ? row : N - 1 - row;
+    const visualCol = flipped ? N - 1 - col : col;
+    return { key: combo.key, count: combo.count, top: visualRow * CELL_PCT, left: visualCol * CELL_PCT };
+  });
+
+  private showCombo(square: number, count: number): void {
+    const key = ++this.comboCount;
+    this.comboState.set({ key, count, square });
+    void delay(COMBO_MS).then(() => {
+      if (this.comboState()?.key === key) this.comboState.set(null);
+    });
+  }
+
   private reducedMotion(): boolean {
     return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -420,8 +454,16 @@ export class Board {
     }
 
     this.pieceStates.update((list) =>
-      list.map((p) => (p.id === moverId ? { ...p, lifted: false, hopMs: undefined, king: p.king || move.promotes } : p)),
+      list.map((p) =>
+        p.id === moverId ? { ...p, lifted: false, hopMs: undefined, king: p.king || move.promotes, crowned: move.promotes } : p,
+      ),
     );
+    if (move.promotes) {
+      void delay(CROWN_MS).then(() =>
+        this.pieceStates.update((list) => list.map((p) => (p.id === moverId && p.crowned ? { ...p, crowned: false } : p))),
+      );
+    }
+    if (move.captures.length >= 2) this.showCombo(move.path[move.path.length - 1], move.captures.length);
 
     // Whatever happened along the way, end up showing exactly the real board.
     const shown = this.pieceStates()

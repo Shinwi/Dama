@@ -15,7 +15,12 @@ import { LOW_TIME_MS } from '../game/game.service';
     <span class="who">
       <span class="name" [attr.data-testid]="'name-' + color()">{{ name() }}</span>
       @if (detail()) {
-        <span class="detail">{{ detail() }}</span>
+        <span class="detail">
+          {{ detail() }}
+          @if (thinking()) {
+            <span class="thinking" data-testid="thinking"><span class="visually-hidden">{{ t().game.thinking }}</span><i></i><i></i><i></i></span>
+          }
+        </span>
       }
     </span>
     <span
@@ -77,6 +82,42 @@ import { LOW_TIME_MS } from '../game/game.service';
       font-size: 12px;
       color: var(--color-text-muted);
     }
+    /* Three dots that come in only after 400 ms, so a quick reply shows nothing. */
+    .thinking {
+      display: inline-flex;
+      gap: 3px;
+      margin-inline-start: 6px;
+      vertical-align: middle;
+      animation: thinking-in 1ms 400ms both;
+    }
+    .thinking i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--color-gold);
+      animation: thinking-dot 1s ease-in-out infinite;
+    }
+    .thinking i:nth-child(3) {
+      animation-delay: 0.15s;
+    }
+    .thinking i:nth-child(4) {
+      animation-delay: 0.3s;
+    }
+    @keyframes thinking-in {
+      from {
+        opacity: 0;
+      }
+    }
+    @keyframes thinking-dot {
+      50% {
+        opacity: 0.25;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .thinking i {
+        animation: none;
+      }
+    }
     .score {
       font-size: 14px;
       font-weight: 700;
@@ -127,6 +168,8 @@ export class PlayerBar {
   readonly detail = input('');
   /** How many of the other side's pieces this player has taken. */
   readonly captured = input(0);
+  /** The computer is picking its move. */
+  readonly thinking = input(false);
   /** Their turn: lit up. */
   readonly active = input(false);
   /** Their clock's time left while it runs, or null. */

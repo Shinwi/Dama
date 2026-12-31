@@ -45,6 +45,14 @@ describe('PlayerBar', () => {
     expect(el().querySelector('[data-testid^="clock-"]')).toBeNull();
     expect(text('name-dark')).toBe('You');
   });
+
+  it("shows the computer thinking, in words for screen readers", async () => {
+    const thinking = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="thinking"]');
+    expect(thinking()).toBeNull();
+    fixture.componentRef.setInput('thinking', true);
+    await fixture.whenStable();
+    expect(thinking()?.textContent?.trim()).toBe('Thinking…');
+  });
 });
 
 describe('formatClock', () => {

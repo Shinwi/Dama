@@ -101,6 +101,49 @@ describe('Board move animation', () => {
     expect(renderedPieces(fixture)).toEqual(expectedPieces(afterCapture));
   });
 
+  it('pops up "×2" over the landing square after a double capture, then takes it away', async () => {
+    const start = boardFrom({ light: ['c3'], dark: ['d4', 'f6', 'a7'] });
+    await show(start, 'reset', null);
+    const capture = onlyMove(start, LIGHT, 'c3xe5xg7');
+    await show(applyMove(start, capture), 'move', capture);
+
+    const combo = () => fixture.nativeElement.querySelector('[data-testid="combo"]') as HTMLElement | null;
+    expect(combo()).toBeNull(); // not while the piece is still jumping
+    await wait(500);
+    await fixture.whenStable();
+    expect(combo()?.textContent?.trim()).toBe('×2');
+    await wait(1100);
+    await fixture.whenStable();
+    expect(combo()).toBeNull();
+  });
+
+  it('shows no counter for a single capture', async () => {
+    const start = boardFrom({ light: ['c3'], dark: ['d4'] });
+    await show(start, 'reset', null);
+    const capture = onlyMove(start, LIGHT, 'c3xe5');
+    await show(applyMove(start, capture), 'move', capture);
+    await wait(400);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-testid="combo"]')).toBeNull();
+  });
+
+  it('pops the crown in on promotion, once', async () => {
+    const start = boardFrom({ light: ['b7'], dark: ['h2'] });
+    await show(start, 'reset', null);
+    const promotion = onlyMove(start, LIGHT, 'b7xa8');
+    expect(promotion.promotes).toBe(true);
+    await show(applyMove(start, promotion), 'move', promotion);
+
+    const king = () => fixture.nativeElement.querySelector('[data-testid="piece"][data-square="a8"]') as HTMLElement;
+    await wait(250);
+    await fixture.whenStable();
+    expect(king().dataset['king']).toBe('true');
+    expect(king().classList.contains('crowned')).toBe(true);
+    await wait(800);
+    await fixture.whenStable();
+    expect(king().classList.contains('crowned')).toBe(false);
+  });
+
   it('draws a multi-jump in progress on the square it has reached, minus what it jumped', async () => {
     const start = boardFrom({ light: ['a1'], dark: ['b2', 'd4', 'f6', 'a7'] });
     await show(start, 'reset', null);

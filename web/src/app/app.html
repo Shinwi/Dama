@@ -37,6 +37,7 @@
         [active]="turnLit() === players().top.side"
         [leftMs]="clockFor(players().top.side)"
         [moveTimeMs]="game.moveTimeMs()"
+        [thinking]="thinkingFor(players().top.side)"
       ></app-player-bar>
 
       <!--
@@ -156,6 +157,11 @@
           <button type="button" class="pill" [attr.aria-pressed]="game.settings().musicOn" (click)="toggleMusic()">
             <span aria-hidden="true">🎵</span> {{ t().game.music }}
           </button>
+          @if (canVibrate) {
+            <button type="button" class="pill" [attr.aria-pressed]="game.settings().vibrationOn" (click)="toggleVibration()">
+              {{ t().game.vibration }}
+            </button>
+          }
           <button type="button" class="pill lang-pill" [attr.aria-label]="t().switchLanguage" (click)="i18n.toggle()">
             <app-flag [lang]="t().lang"></app-flag> {{ t().languageName }}
           </button>

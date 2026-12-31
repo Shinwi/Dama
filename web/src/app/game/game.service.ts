@@ -2,6 +2,7 @@ import { normalizeDifficulty } from '../../engine/ai';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AiClient } from '../ai/ai-client';
 import { AudioService } from '../audio/audio.service';
+import { Haptics } from '../haptics/haptics';
 import { checkOnlineServer, OnlineClient, onlineServerUrl } from '../online/online-client';
 import { playerId } from '../online/player-id';
 import { Seat, SeatStore } from '../online/seat-store';
@@ -121,6 +122,7 @@ function saveSettings(settings: Settings): void {
 export class GameService {
   private readonly ai = new AiClient();
   private readonly audio = inject(AudioService);
+  private readonly haptics = inject(Haptics);
   private readonly i18n = inject(I18n);
   private readonly controller = new GameController(loadSettings());
   private readonly version = signal(0);
@@ -248,11 +250,13 @@ export class GameService {
   constructor() {
     this.audio.setSoundOn(this.controller.settings.soundOn);
     this.audio.setMusicOn(this.controller.settings.musicOn);
+    this.haptics.setOn(this.controller.settings.vibrationOn);
 
     effect(() => {
       const settings = this.settings();
       this.audio.setSoundOn(settings.soundOn);
       this.audio.setMusicOn(settings.musicOn);
+      this.haptics.setOn(settings.vibrationOn);
     });
 
     effect(() => {
@@ -279,7 +283,10 @@ export class GameService {
       if (justEnded && outcome.kind === 'win') {
         const playerLost = settings.mode !== 'pvp' && outcome.winner !== settings.playerSide;
         if (playerLost) this.audio.loss();
-        else this.audio.win();
+        else {
+          this.audio.win();
+          this.haptics.win();
+        }
       }
     });
     // No game starts on its own: the home screen starts one with newGame().
@@ -328,6 +335,7 @@ export class GameService {
     const feedback: TapFeedback = { square, shake, message, id: ++this.feedbackCount };
     this.tapFeedback.set(feedback);
     this.audio.nope();
+    this.haptics.nope();
     if (this.feedbackTimer !== null) clearTimeout(this.feedbackTimer);
     this.feedbackTimer = setTimeout(() => {
       if (this.tapFeedback() === feedback) this.tapFeedback.set(null);
@@ -908,6 +916,15 @@ export class GameService {
     }
 
     if (move.promotes) this.audio.promotion();
+
+    // Vibration: your own moves only (both players' in 1v1, where the phone is shared); of the
+    // opponent's, only one that takes your king. The biggest event wins, not a stack of buzzes.
+    const mine = settings.mode === 'pvp' || Math.sign(move.piece) === settings.playerSide;
+    if (move.capturedKing) this.haptics.kingTaken();
+    else if (!mine) return;
+    else if (move.promotes) this.haptics.promotion();
+    else if (move.captures.length > 0) this.haptics.capture(move.captures.length);
+    else this.haptics.move();
   }
 
   private bump(): void {

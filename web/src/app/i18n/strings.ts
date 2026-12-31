@@ -68,6 +68,9 @@ export interface Strings {
     leaveRoom: string;
     more: string;
     music: string;
+    vibration: string;
+    /** Shown, for screen readers, by the computer's bar while it picks a move. */
+    thinking: string;
     close: string;
     strictMode: string;
     rules: string;
@@ -244,6 +247,8 @@ export const EN: Strings = {
     leaveRoom: 'Leave room',
     more: 'More',
     music: 'Music',
+    vibration: 'Vibration',
+    thinking: 'Thinking…',
     close: 'Close',
     strictMode: 'Strict mode — if you capture, you must take the most pieces you can',
     rules: 'Rules',
@@ -428,6 +433,8 @@ export const AR: Strings = {
     leaveRoom: 'خرج من الغرفة',
     more: 'زيد',
     music: 'الموسيقى',
+    vibration: 'الاهتزاز',
+    thinking: 'كيفكّر…',
     close: 'سدّ',
     strictMode: 'القاعدة الصارمة: إلا كليتي، خاصك تاكل أكثر ما تقدر',
     rules: 'القواعد',

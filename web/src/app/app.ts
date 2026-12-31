@@ -30,6 +30,7 @@ import { Difficulty } from '../engine/ai';
 import { Nfikh, Settings } from './game/game-controller';
 import { I18n } from './i18n/i18n';
 import { Flag } from './i18n/flag';
+import { Haptics } from './haptics/haptics';
 import { EN, Strings } from './i18n/strings';
 
 @Component({
@@ -366,6 +367,18 @@ export class App {
   toggleMusic(): void {
     this.audio.unlock();
     this.game.updateSettings({ musicOn: !this.game.settings().musicOn });
+  }
+
+  /** The Vibration switch shows only where the browser can vibrate (not iPhone Safari). */
+  protected readonly canVibrate = Haptics.supported();
+
+  toggleVibration(): void {
+    this.game.updateSettings({ vibrationOn: !this.game.settings().vibrationOn });
+  }
+
+  /** The computer's bar shows it's thinking (after a moment, so quick replies show nothing). */
+  protected thinkingFor(side: Side): boolean {
+    return this.game.thinking() && this.perspective().mode === 'computer' && side !== this.perspective().playerSide;
   }
 
   toggleStrictMode(): void {

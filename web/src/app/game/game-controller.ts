@@ -70,6 +70,8 @@ export interface Settings {
   strictMode: boolean;
   soundOn: boolean;
   musicOn: boolean;
+  /** Short vibrations on phones that can (Android); iPhone browsers can't. */
+  vibrationOn: boolean;
   boardTheme: BoardTheme;
   /**
    * The move timer, in seconds (0: none). Online, the room's creator sets it for both
@@ -108,6 +110,7 @@ export function defaultSettings(): Settings {
     strictMode: false,
     soundOn: true,
     musicOn: false,
+    vibrationOn: true,
     boardTheme: 'wood',
     moveTime: 30,
   };

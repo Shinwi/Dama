@@ -3,6 +3,20 @@
 Chronological log of what we've done and decided in this project, across Claude Code
 sessions. Newest entries at the top. See `PLAN.md` for what's next.
 
+## 2026-12-31
+
+Game feel, first pass (skill: `.claude/skills/dama-game-feel/`), same branch (PR #52).
+
+- Vibration (`app/haptics/haptics.ts`): your moves, captures (one tap per piece), promotion,
+  a king taken, refused taps, a win. A Vibration switch in More (only where the browser can
+  vibrate; iPhone Safari can't), saved as `vibrationOn`.
+- Promotion: the crown pops in with a gold ring. Multi-captures: "×N" pops over the landing
+  square. The computer's bar shows thinking dots after 400 ms. All respect reduced motion.
+- The language switch shows the current language's flag.
+- Tests: components 163, engine 62, e2e 76 (new `e2e/feel.spec.ts`). Two online e2e tests
+  (connection down, browser closed) failed intermittently in this session's full runs; the
+  cause is not found yet.
+
 ## 2026-12-28 (later)
 
 Stage 1 continued, same branch (PR #52).

@@ -203,7 +203,13 @@
 
 .sheet-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
+}
+
+/* Two to a row, so the words fit on small phones and in Darija. */
+.sheet-row .pill {
+  flex: 1 1 calc(50% - 5px);
 }
 
 .pill {
