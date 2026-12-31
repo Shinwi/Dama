@@ -166,6 +166,15 @@ In rough order of value. The polish round (#28: #29–#34) is being worked throu
 - A load test (k6 or Artillery with Socket.IO) to find the real capacity of one machine. The
   estimate is a few hundred games easily, 1,000–2,000 at the edge (256 MB, shared CPU).
 
+**The duel (parked 2026-12-31, to develop later)**
+- A first playable version is on branch `claude/duel-experiment` (not merged, no PR): when a
+  game is nearly decided or stuck, challenge the computer to a stick-figure fight with the
+  pieces left; the side ahead wins double. Offline vs the computer only. See that branch's
+  CHANGELOG entry for what's built.
+- Still to do when we pick it up: 1v1 on two devices / online (the user wants it only when the
+  two players are on different phones or laptops), the underdog's loss stake (double for now,
+  not confirmed), and play-testing on a real phone.
+
 **Later**
 - Accounts, game history, Elo (phase 5, needs a database). Consider AWS (RDS) then; Fly is
   fine until then, and the Docker image makes moving cheap.
