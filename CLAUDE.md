@@ -62,6 +62,12 @@ dama/
                        Grafana (server/grafana-dashboard.json).
 ```
 
+## Skills
+
+- `.claude/skills/dama-game-feel/`: how the game should look, move, sound and vibrate (per-event
+  feedback table, timing budget, celebrations, accessibility switches). Read it before
+  changing anything the player sees, hears or feels during play.
+
 ## Conventions
 
 - Keep game logic out of components; components only render and forward events.
