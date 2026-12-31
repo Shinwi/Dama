@@ -88,6 +88,58 @@ Phase 1 is functionally complete, animated, responsive, deployed, and all tests 
 22. Known rough edge, seen only at test-bot speed: taps queued during a move's animation that
     add up to more than one full move are dropped after the first.
 
+## MVP redesign: phone app (agreed 2026-12-25)
+
+Decisions the user made, replacing the old phase plan where they differ:
+
+- **Board 8×8**, 12 pieces each in the first 3 rows; 10×10 is dropped, not kept as an option.
+  Every other rule stays (nfikh, men capture forward only, flying kings, strict mode).
+- **Look: Night Café** (`design/night-cafe`, PR #50), phone-first. #49 and #51 are not taken.
+  A second look, "Tabletop" (paper and ink), was compared on 2026-12-28; the user kept
+  Night Café.
+- **Coins:** start with 500. Stakes: Easy ±10, Medium ±25, Hard ±50, Online ±50; draw 0.
+  "For fun" mode stakes nothing. Daily bonus, plus a once-a-day top-up to 100 when broke.
+  Coins are earned only, never sold. Coins buy tournament entries and, later, cosmetics.
+- **Tournaments:** against the computer first (8-player knockout, opponents get harder,
+  entry fee and prize); online tournaments later.
+- **Rankings:** an Elo rating separate from coins; weekly, all-time and friends boards.
+  Online coins and ratings need accounts and a database on the server.
+- **Game screen:** no move list; board edge to edge; one row of thumb-reach buttons
+  (Undo, Draw, Resign, More); game-over bottom sheet with one-tap Rematch.
+- **Two languages:** Moroccan Darija in Arabic letters (everyday wording, not formal Arabic;
+  right to left) and English. Switch on Home and in Profile; the first launch follows the
+  phone's language. The board never mirrors (a1 stays bottom-left); numbers stay 0–9.
+  Word choices: coins = ريال, drawn as silver coins; a game = طرح;
+  your move = نوبتك; Resign = استسلام. In the app: a small signals-based
+  translation service with one dictionary per language, switchable at runtime (not Angular's
+  build-time i18n, which needs one build per language), plus `dir`/`lang` on `<html>`.
+- **Computer: five levels** (asked 2026-12-28): Beginner, Easy, Intermediate, Hard, Very hard.
+  All beatable, and none plays the same game twice: the lower levels blunder, forget nfikh
+  and play random moves on purpose; every level picks among near-equal moves at random.
+  The coin stakes above were set for three levels: the stakes for five are still to agree.
+- **Order:** (1) 8×8, new layout, local coins vs computer, For fun, computer tournament,
+  tutorial; (2) accounts + database: online stakes, rating, leaderboards; (3) Capacitor
+  build for the app stores.
+
+Mockup (Home, Game, Game over, Tournament, Rankings): a private Claude design canvas
+"Dama phone app design".
+
+**Stage 1 progress** (branch `claude/eager-mccarthy-7djz5b`):
+- ✅ 8×8 everywhere (engine, board, server, tests).
+- ✅ Five computer levels.
+- ✅ Night Café game screen: player bars, board, thumb-row actions (Undo / New game / More
+  offline; Offer draw / Resign / More online), More sheet (music, strict mode, rules),
+  game-over bottom sheet with Rematch. No move list.
+- ✅ Darija / English: `app/i18n/` (strings.ts holds both dictionaries, same shape; I18n
+  service, saved as `dama.lang.v1`, first launch follows the phone). Switch on Home and in
+  the game's More sheet. The board stays left to right.
+- ✅ New Home: Quick play (one tap replays the last offline game), tiles Vs computer / 1v1 /
+  Online that open the setup, Back to the lobby.
+- Not translated yet: the board's screen-reader labels and keyboard help, and the online
+  server's error messages (they come from the server in English).
+- Next: local coins and For fun (stakes for the five levels to agree first), then the
+  computer tournament, then the tutorial.
+
 ## Backlog (saved 2026-10-25, the user's pick of ideas for later)
 
 In rough order of value. The polish round (#28: #29–#34) is being worked through first.
@@ -113,6 +165,15 @@ In rough order of value. The polish round (#28: #29–#34) is being worked throu
   preview confusion).
 - A load test (k6 or Artillery with Socket.IO) to find the real capacity of one machine. The
   estimate is a few hundred games easily, 1,000–2,000 at the edge (256 MB, shared CPU).
+
+**The duel (parked 2026-12-31, to develop later)**
+- A first playable version is on branch `claude/duel-experiment` (not merged, no PR): when a
+  game is nearly decided or stuck, challenge the computer to a stick-figure fight with the
+  pieces left; the side ahead wins double. Offline vs the computer only. See that branch's
+  CHANGELOG entry for what's built.
+- Still to do when we pick it up: 1v1 on two devices / online (the user wants it only when the
+  two players are on different phones or laptops), the underdog's loss stake (double for now,
+  not confirmed), and play-testing on a real phone.
 
 **Later**
 - Accounts, game history, Elo (phase 5, needs a database). Consider AWS (RDS) then; Fly is

@@ -53,8 +53,8 @@ describe('Board move animation', () => {
   }
 
   it('plays a reply that arrives mid multi-jump after the multi-jump, not over it', async () => {
-    // Light c3 has the forced chain c3xe5xg7; Dark j10 has a quiet reply afterwards.
-    const start = boardFrom({ light: ['c3'], dark: ['d4', 'f6', 'j10'] });
+    // Light c3 has the forced chain c3xe5xg7; Dark a7 has a quiet reply afterwards.
+    const start = boardFrom({ light: ['c3'], dark: ['d4', 'f6', 'a7'] });
     await show(start, 'reset', null);
 
     const capture = onlyMove(start, LIGHT, 'c3xe5xg7');
@@ -63,11 +63,11 @@ describe('Board move animation', () => {
 
     // The reply lands ~100ms later, while the capture is still on its first hop.
     await wait(100);
-    const reply = onlyMove(afterCapture, DARK, 'j10xi9');
+    const reply = onlyMove(afterCapture, DARK, 'a7xb6');
     const afterReply = applyMove(afterCapture, reply);
     await show(afterReply, 'move', reply);
 
-    // Watch the board play out: the capture must reach g7 before the reply leaves j10.
+    // Watch the board play out: the capture must reach g7 before the reply leaves a7.
     const frames: string[][] = [];
     for (let t = 0; t < 1000; t += 20) {
       await wait(20);
@@ -75,7 +75,7 @@ describe('Board move animation', () => {
       frames.push(renderedPieces(fixture));
     }
     const captureLanded = frames.findIndex((f) => f.includes('g7:light'));
-    const replyStarted = frames.findIndex((f) => !f.includes('j10:dark'));
+    const replyStarted = frames.findIndex((f) => !f.includes('a7:dark'));
     expect(captureLanded).toBeGreaterThanOrEqual(0);
     expect(replyStarted).toBeGreaterThan(captureLanded);
     // …and the piece was never drawn anywhere it shouldn't be on the way.
@@ -89,7 +89,7 @@ describe('Board move animation', () => {
   });
 
   it('slides an uninterrupted multi-jump all the way and removes every captured piece', async () => {
-    const start = boardFrom({ light: ['c3'], dark: ['d4', 'f6', 'j10'] });
+    const start = boardFrom({ light: ['c3'], dark: ['d4', 'f6', 'a7'] });
     await show(start, 'reset', null);
 
     const capture = onlyMove(start, LIGHT, 'c3xe5xg7');
@@ -101,15 +101,58 @@ describe('Board move animation', () => {
     expect(renderedPieces(fixture)).toEqual(expectedPieces(afterCapture));
   });
 
+  it('pops up "×2" over the landing square after a double capture, then takes it away', async () => {
+    const start = boardFrom({ light: ['c3'], dark: ['d4', 'f6', 'a7'] });
+    await show(start, 'reset', null);
+    const capture = onlyMove(start, LIGHT, 'c3xe5xg7');
+    await show(applyMove(start, capture), 'move', capture);
+
+    const combo = () => fixture.nativeElement.querySelector('[data-testid="combo"]') as HTMLElement | null;
+    expect(combo()).toBeNull(); // not while the piece is still jumping
+    await wait(500);
+    await fixture.whenStable();
+    expect(combo()?.textContent?.trim()).toBe('×2');
+    await wait(1100);
+    await fixture.whenStable();
+    expect(combo()).toBeNull();
+  });
+
+  it('shows no counter for a single capture', async () => {
+    const start = boardFrom({ light: ['c3'], dark: ['d4'] });
+    await show(start, 'reset', null);
+    const capture = onlyMove(start, LIGHT, 'c3xe5');
+    await show(applyMove(start, capture), 'move', capture);
+    await wait(400);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-testid="combo"]')).toBeNull();
+  });
+
+  it('pops the crown in on promotion, once', async () => {
+    const start = boardFrom({ light: ['b7'], dark: ['h2'] });
+    await show(start, 'reset', null);
+    const promotion = onlyMove(start, LIGHT, 'b7xa8');
+    expect(promotion.promotes).toBe(true);
+    await show(applyMove(start, promotion), 'move', promotion);
+
+    const king = () => fixture.nativeElement.querySelector('[data-testid="piece"][data-square="a8"]') as HTMLElement;
+    await wait(250);
+    await fixture.whenStable();
+    expect(king().dataset['king']).toBe('true');
+    expect(king().classList.contains('crowned')).toBe(true);
+    await wait(800);
+    await fixture.whenStable();
+    expect(king().classList.contains('crowned')).toBe(false);
+  });
+
   it('draws a multi-jump in progress on the square it has reached, minus what it jumped', async () => {
-    const start = boardFrom({ light: ['c3'], dark: ['d4', 'f6', 'f8', 'j10'] });
+    const start = boardFrom({ light: ['a1'], dark: ['b2', 'd4', 'f6', 'a7'] });
     await show(start, 'reset', null);
 
-    // c3 → e5 tapped, c3xe5xg7xe9 not finished yet: nothing has been played.
-    fixture.componentRef.setInput('pathSoFar', [parseSquare('c3'), parseSquare('e5')]);
-    fixture.componentRef.setInput('capturedSoFar', [parseSquare('d4')]);
+    // a1 → c3 tapped, a1xc3xe5xg7 not finished yet: nothing has been played.
+    fixture.componentRef.setInput('pathSoFar', [parseSquare('a1'), parseSquare('c3')]);
+    fixture.componentRef.setInput('capturedSoFar', [parseSquare('b2')]);
     await fixture.whenStable();
-    expect(renderedPieces(fixture)).toEqual(['e5:light', 'f6:dark', 'f8:dark', 'j10:dark']);
+    expect(renderedPieces(fixture)).toEqual(['a7:dark', 'c3:light', 'd4:dark', 'f6:dark']);
 
     // The selection is dropped without a move (e.g. strict mode toggled): back to the board.
     fixture.componentRef.setInput('pathSoFar', []);
@@ -119,35 +162,35 @@ describe('Board move animation', () => {
   });
 
   it('finishes a multi-jump from where the in-progress drawing left the piece', async () => {
-    const start = boardFrom({ light: ['c3'], dark: ['d4', 'f6', 'f8', 'j10'] });
+    const start = boardFrom({ light: ['a1'], dark: ['b2', 'd4', 'f6', 'a7'] });
     await show(start, 'reset', null);
 
     fixture.componentRef.setInput('pathSoFar', [
+      parseSquare('a1'),
       parseSquare('c3'),
       parseSquare('e5'),
-      parseSquare('g7'),
     ]);
-    fixture.componentRef.setInput('capturedSoFar', [parseSquare('d4'), parseSquare('f6')]);
+    fixture.componentRef.setInput('capturedSoFar', [parseSquare('b2'), parseSquare('d4')]);
     await fixture.whenStable();
 
     // Last hop tapped: the move is played and the selection cleared in the same update.
-    const capture = onlyMove(start, LIGHT, 'c3xe5xg7xe9');
+    const capture = onlyMove(start, LIGHT, 'a1xc3xe5xg7');
     const afterCapture = applyMove(start, capture);
     fixture.componentRef.setInput('pathSoFar', []);
     fixture.componentRef.setInput('capturedSoFar', []);
     await show(afterCapture, 'move', capture);
 
-    // Only the last hop is left to slide: the piece never jumps back to c3.
+    // Only the last hop is left to slide: the piece never jumps back to a1.
     await wait(40);
     await fixture.whenStable();
-    expect(renderedPieces(fixture)).toEqual(['e9:light', 'f8:dark', 'j10:dark']);
+    expect(renderedPieces(fixture)).toEqual(['a7:dark', 'f6:dark', 'g7:light']);
     await wait(1000);
     await fixture.whenStable();
     expect(renderedPieces(fixture)).toEqual(expectedPieces(afterCapture));
   });
 
   it('reports the board settled once, after the move has finished playing', async () => {
-    const start = boardFrom({ light: ['c3'], dark: ['d4', 'f6', 'j10'] });
+    const start = boardFrom({ light: ['c3'], dark: ['d4', 'f6', 'a7'] });
     await show(start, 'reset', null);
     let settled = 0;
     fixture.componentInstance.settled.subscribe(() => settled++);
@@ -178,17 +221,17 @@ describe('Board coordinates', () => {
       .map((e: Element) => e.textContent?.trim())
       .join(' ');
 
-  it('labels files a-j along the bottom and ranks 10-1 down the left, playing Light', async () => {
+  it('labels files a-h along the bottom and ranks 8-1 down the left, playing Light', async () => {
     await fixture.whenStable();
-    expect(labels('.coords-files span')).toBe('a b c d e f g h i j');
-    expect(labels('.coords-ranks span')).toBe('10 9 8 7 6 5 4 3 2 1');
+    expect(labels('.coords-files span')).toBe('a b c d e f g h');
+    expect(labels('.coords-ranks span')).toBe('8 7 6 5 4 3 2 1');
   });
 
   it('follows the board when it is flipped (playing Dark)', async () => {
     fixture.componentRef.setInput('flipped', true);
     await fixture.whenStable();
-    expect(labels('.coords-files span')).toBe('j i h g f e d c b a');
-    expect(labels('.coords-ranks span')).toBe('1 2 3 4 5 6 7 8 9 10');
+    expect(labels('.coords-files span')).toBe('h g f e d c b a');
+    expect(labels('.coords-ranks span')).toBe('1 2 3 4 5 6 7 8');
   });
 
   it('keeps the labels outside the board and hidden from screen readers', async () => {
@@ -209,7 +252,7 @@ describe('Board nfikh', () => {
       providers: [provideZonelessChangeDetection()],
     }).compileComponents();
     const fixture = TestBed.createComponent(Board);
-    const start = boardFrom({ light: ['c3', 'a1'], dark: ['d4', 'j10'] });
+    const start = boardFrom({ light: ['c3', 'a1'], dark: ['d4', 'a7'] });
     fixture.componentRef.setInput('board', start);
     fixture.componentRef.setInput('updateKind', 'reset');
     await fixture.whenStable();

@@ -1,6 +1,8 @@
+import { normalizeDifficulty } from '../../engine/ai';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AiClient } from '../ai/ai-client';
 import { AudioService } from '../audio/audio.service';
+import { Haptics } from '../haptics/haptics';
 import { checkOnlineServer, OnlineClient, onlineServerUrl } from '../online/online-client';
 import { playerId } from '../online/player-id';
 import { Seat, SeatStore } from '../online/seat-store';
@@ -8,6 +10,8 @@ import { isKing, squareName } from '../../engine/board';
 import { DARK, GameState, LIGHT, Move, Outcome, Side } from '../../engine/types';
 import { ActionReply, OnlineAction, RoomAction, RoomResult, RoomView, WireState } from '../../protocol/online';
 import { defaultSettings, GameController, RejectReason, Settings, UpdateKind } from './game-controller';
+import { I18n } from '../i18n/i18n';
+import { EN, Strings } from '../i18n/strings';
 
 const STORAGE_KEY = 'dama.settings.v1';
 /** Backstop in case the board never reports a move as settled: no animation is this long. */
@@ -75,14 +79,6 @@ export interface TapFeedback {
  * What to say about a refused tap. Only what's at the tapped square, never what to do instead:
  * the game gives no hints (which piece can capture, which can be taken by nfikh).
  */
-const REJECT_MESSAGES: Record<RejectReason, string> = {
-  empty: 'Pick one of your pieces first.',
-  unreachable: "That piece can't go there.",
-  opponent: "You can't take that piece.",
-  stuck: "That piece can't move.",
-  route: 'Tap a marked square to choose the way.',
-};
-
 /** How long a refused tap's message stays up. */
 const TAP_FEEDBACK_MS = 1800;
 
@@ -99,7 +95,9 @@ function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return fallback;
-    return { ...fallback, ...(JSON.parse(raw) as Partial<Settings>) };
+    const saved = { ...fallback, ...(JSON.parse(raw) as Partial<Settings>) };
+    // Older saves name levels that no longer exist (novice, very-good).
+    return { ...saved, difficulty: normalizeDifficulty(saved.difficulty) };
   } catch {
     return fallback;
   }
@@ -124,6 +122,8 @@ function saveSettings(settings: Settings): void {
 export class GameService {
   private readonly ai = new AiClient();
   private readonly audio = inject(AudioService);
+  private readonly haptics = inject(Haptics);
+  private readonly i18n = inject(I18n);
   private readonly controller = new GameController(loadSettings());
   private readonly version = signal(0);
 
@@ -250,11 +250,13 @@ export class GameService {
   constructor() {
     this.audio.setSoundOn(this.controller.settings.soundOn);
     this.audio.setMusicOn(this.controller.settings.musicOn);
+    this.haptics.setOn(this.controller.settings.vibrationOn);
 
     effect(() => {
       const settings = this.settings();
       this.audio.setSoundOn(settings.soundOn);
       this.audio.setMusicOn(settings.musicOn);
+      this.haptics.setOn(settings.vibrationOn);
     });
 
     effect(() => {
@@ -266,7 +268,7 @@ export class GameService {
         this.lastAnnouncedMove = move;
         if (justPlayed) {
           this.announceMove(move, settings);
-          this.announcement.set(describeMove(move, settings));
+          this.announcement.set(describeMove(move, settings, this.i18n.t()));
         }
       }
     });
@@ -281,7 +283,10 @@ export class GameService {
       if (justEnded && outcome.kind === 'win') {
         const playerLost = settings.mode !== 'pvp' && outcome.winner !== settings.playerSide;
         if (playerLost) this.audio.loss();
-        else this.audio.win();
+        else {
+          this.audio.win();
+          this.haptics.win();
+        }
       }
     });
     // No game starts on its own: the home screen starts one with newGame().
@@ -304,7 +309,7 @@ export class GameService {
       const { reason } = this.controller.rejection!;
       // Shake the piece the player meant to move: the selected one, or the one tapped.
       const shake = this.controller.selectionInfo.selected ?? (this.controller.state.board[square] !== 0 ? square : null);
-      this.rejectTap(square, shake, REJECT_MESSAGES[reason]);
+      this.rejectTap(square, shake, this.i18n.t().tap[reason]);
     }
     this.bump();
     if ((result === 'move' || result === 'nfikh') && this.online()) this.sendOnline(result);
@@ -312,13 +317,14 @@ export class GameService {
 
   /** Why it isn't the player's turn to tap, in a few words. */
   private waitMessage(): string {
+    const tap = this.i18n.t().tap;
     const online = this.online();
     if (online) {
-      if (online.connection !== 'connected') return 'Reconnecting… one moment.';
-      if (!online.opponentJoined) return 'Wait for your friend to join.';
-      return "Wait for your opponent's move.";
+      if (online.connection !== 'connected') return tap.reconnecting;
+      if (!online.opponentJoined) return tap.waitFriend;
+      return tap.waitOpponent;
     }
-    return "Wait for the computer's move.";
+    return tap.waitComputer;
   }
 
   /**
@@ -329,6 +335,7 @@ export class GameService {
     const feedback: TapFeedback = { square, shake, message, id: ++this.feedbackCount };
     this.tapFeedback.set(feedback);
     this.audio.nope();
+    this.haptics.nope();
     if (this.feedbackTimer !== null) clearTimeout(this.feedbackTimer);
     this.feedbackTimer = setTimeout(() => {
       if (this.tapFeedback() === feedback) this.tapFeedback.set(null);
@@ -355,7 +362,7 @@ export class GameService {
     this.abandonComputerMove();
     this.stopMoving();
     this.updateKindValue = 'reset';
-    this.announcement.set('Your last move was taken back.');
+    this.announcement.set(this.i18n.t().announce.undone);
     this.bump();
     this.restartClock();
   }
@@ -909,6 +916,15 @@ export class GameService {
     }
 
     if (move.promotes) this.audio.promotion();
+
+    // Vibration: your own moves only (both players' in 1v1, where the phone is shared); of the
+    // opponent's, only one that takes your king. The biggest event wins, not a stack of buzzes.
+    const mine = settings.mode === 'pvp' || Math.sign(move.piece) === settings.playerSide;
+    if (move.capturedKing) this.haptics.kingTaken();
+    else if (!mine) return;
+    else if (move.promotes) this.haptics.promotion();
+    else if (move.captures.length > 0) this.haptics.capture(move.captures.length);
+    else this.haptics.move();
   }
 
   private bump(): void {
@@ -921,21 +937,21 @@ export class GameService {
  * 2 pieces captured, promoted to king." Vs the computer it says "You"/"Computer", online
  * "You"/"Opponent"; in 1v1 it names the side.
  */
-export function describeMove(move: Move, settings: Settings): string {
-  const who = playerName(Math.sign(move.piece) as Side, settings);
-  const route = move.path.map(squareName).join(move.captures.length > 0 ? ' takes ' : ' to ');
+export function describeMove(move: Move, settings: Settings, t: Strings = EN): string {
+  const who = playerName(Math.sign(move.piece) as Side, settings, t);
+  const route = move.path.map(squareName).join(move.captures.length > 0 ? t.announce.takes : t.announce.to);
   const details: string[] = [];
-  if (move.captures.length > 1) details.push(`${move.captures.length} pieces captured`);
-  if (move.capturedKing) details.push('a king captured');
-  if (move.promotes) details.push('promoted to king');
-  return `${who} played ${[route, ...details].join(', ')}.`;
+  if (move.captures.length > 1) details.push(t.announce.piecesCaptured(move.captures.length));
+  if (move.capturedKing) details.push(t.announce.kingCaptured);
+  if (move.promotes) details.push(t.announce.promoted);
+  return t.announce.played(who, [route, ...details].join(t.lang === 'ar' ? '، ' : ', '));
 }
 
 /** Who plays `side`: "You" and "Computer" or "Opponent", or in 1v1 the side's colour. */
-export function playerName(side: Side, settings: Settings): string {
-  if (settings.mode === 'pvp') return side === LIGHT ? 'White' : 'Black';
-  if (side === settings.playerSide) return 'You';
-  return settings.mode === 'online' ? 'Opponent' : 'Computer';
+export function playerName(side: Side, settings: Settings, t: Strings = EN): string {
+  if (settings.mode === 'pvp') return side === LIGHT ? t.white : t.black;
+  if (side === settings.playerSide) return t.you;
+  return settings.mode === 'online' ? t.opponent : t.computer;
 }
 
 function delay(ms: number): Promise<void> {

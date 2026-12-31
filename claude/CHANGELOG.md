@@ -3,6 +3,64 @@
 Chronological log of what we've done and decided in this project, across Claude Code
 sessions. Newest entries at the top. See `PLAN.md` for what's next.
 
+## 2026-12-31
+
+Game feel, first pass (skill: `.claude/skills/dama-game-feel/`), same branch (PR #52).
+
+- Vibration (`app/haptics/haptics.ts`): your moves, captures (one tap per piece), promotion,
+  a king taken, refused taps, a win. A Vibration switch in More (only where the browser can
+  vibrate; iPhone Safari can't), saved as `vibrationOn`.
+- Promotion: the crown pops in with a gold ring. Multi-captures: "×N" pops over the landing
+  square. The computer's bar shows thinking dots after 400 ms. All respect reduced motion.
+- The language switch shows the current language's flag.
+- Tests: components 163, engine 62, e2e 76 (new `e2e/feel.spec.ts`). Two online e2e tests
+  (connection down, browser closed) failed intermittently in this session's full runs; the
+  cause is not found yet.
+
+## 2026-12-28 (later)
+
+Stage 1 continued, same branch (PR #52).
+
+- **Two languages:** `web/src/app/i18n/strings.ts` has an English and a Darija dictionary of
+  the same shape (sentences with a name, a square or a count are functions); `I18n` (root
+  service) holds the language as a signal, saves it (`dama.lang.v1`), starts from the
+  phone's language, and sets `lang`/`dir` on <html>. Pure text helpers (describeGameOver,
+  describeNfikh, describeTimeout, describeSetup, describeMove, playerName,
+  describeMoveTime) take the dictionary as a last argument, English by default, so their
+  tests didn't change. The board host is `dir="ltr"`, clocks, scores and room codes too;
+  arrow icons (`.flip`) mirror in Darija.
+- **Home:** a lobby (title, language pill, Quick play card with Play and Change, a tile per
+  opponent) and a setup view per opponent (the old steps, Start game, Back). An invite link
+  opens the online setup directly. The title moved from App into Home.
+- e2e helper `startGame` now taps the opponent's tile (Vs computer by default). New
+  `e2e/home.spec.ts`: Quick play, tile → setup → Back, switching to Darija (rtl, remembered
+  on reload, board not mirrored, back to English from More), and an Arabic phone opening in
+  Darija.
+- Tests: engine 62, components 156, e2e 70, all passing; ng build clean.
+
+## 2026-12-28
+
+Stage 1 of the phone-app redesign (see PLAN.md, "MVP redesign"), branch
+`claude/eager-mccarthy-7djz5b`.
+
+- **8×8 board:** `BOARD_SIZE` = 8 in engine/board.ts, 12 men a side (`PIECES_PER_SIDE`),
+  files a–h. The engine, board drawing, server checks, rules cases and every test moved over.
+  RULES.md and CLAUDE.md updated.
+- **Five computer levels** (engine/ai.ts `LEVELS`): beginner (depth 1, 40% random moves,
+  forgets nfikh 60%, ±150 noise), easy (depth 2), intermediate (depth 4), hard (250 ms,
+  picks within 12 of the best), very hard (500 ms, within 4). Variety: every level opens with
+  at least 3 different moves over 30 seeds. A 12-games-a-pair computer tournament confirmed
+  the order, with the weaker side still winning some (hard vs very hard 2–8–2).
+  `normalizeDifficulty()` maps old saves (novice → intermediate, very-good → very hard).
+- **Game screen, Night Café look:** dark green page, gold accents, wood board by default.
+  Top bar (back, setup chip or room chip, sound); a player bar above and below the board
+  (`app-player-bar`, keeps the `name-*`, `score-*`, `clock-*` test ids); one message line;
+  big action buttons at the bottom; a More sheet; the game-over card is now a bottom sheet
+  with Rematch and Home. The move list, the scoreboard and the captured-pieces stacks are
+  gone. Landscape phones get the board on the left and the actions on the right.
+- **Bug found by the 8×8 tests:** the captured count assumed 20 pieces a side.
+- Tests: engine 62, components 153, server 49, e2e 62 (Desktop Chrome + Pixel 7), all passing.
+
 ## 2026-10-25 (evening)
 
 Issue #45, branch `feature/move-timer-scoreboard`: move timer, scoreboard, room chip, move list

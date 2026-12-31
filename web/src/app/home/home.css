@@ -1,14 +1,203 @@
 .home {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 22px;
+  gap: 14px;
   max-width: 460px;
-  margin: 12px auto 0;
-  padding: 24px 16px 28px;
+  margin: 0 auto;
+  padding-top: max(4px, env(safe-area-inset-top));
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 20px;
+  padding: 16px;
+}
+
+/* ---- Lobby ---------------------------------------------------------------------------- */
+
+.lobby-head,
+.setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font: 800 30px var(--font-title);
+  color: var(--color-text);
+}
+
+.title .alt {
+  font: 700 22px 'Reem Kufi', var(--font-title);
+  color: var(--color-gold);
+  margin-inline-start: 0.25em;
+}
+
+.lang {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+
+.quick {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.quick-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.quick-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+:host-context([dir='rtl']) .eyebrow {
+  letter-spacing: 0;
+}
+
+.quick-setup {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.link {
+  border: 0;
+  background: none;
+  color: var(--color-gold);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 12px 4px;
+  cursor: pointer;
+}
+
+.play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 60px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--color-gold-light), #c48f37);
+  color: var(--color-gold-contrast);
+  font: 800 22px var(--font-title);
+  box-shadow: 0 6px 0 #8a6224;
+  cursor: pointer;
+}
+
+.play:active {
+  translate: 0 3px;
+  box-shadow: 0 3px 0 #8a6224;
+}
+
+:host-context([dir='rtl']) .flip {
+  transform: scaleX(-1);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 112px;
+  padding: 14px;
+  border-radius: 16px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  color: var(--color-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.tile.wide {
+  grid-column: 1 / -1;
+  min-height: 0;
+}
+
+.tile svg {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 4px;
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.tile-title {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.tile-sub {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* ---- Setup ---------------------------------------------------------------------------- */
+
+.setup-head {
+  justify-content: flex-start;
+}
+
+.back {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.setup-title {
+  margin: 0;
+  font: 800 24px var(--font-title);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 14px 22px;
 }
 
 .step {
@@ -43,7 +232,7 @@
 }
 
 .segmented button + button {
-  border-left: 1px solid var(--color-border);
+  border-inline-start: 1px solid var(--color-border);
 }
 
 .segmented button[aria-pressed='true'] {
@@ -114,13 +303,14 @@
 }
 
 .start {
-  border: 1px solid var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  padding: 12px 32px;
-  border-radius: var(--radius-md);
-  font-size: 1.05rem;
-  font-weight: 600;
+  align-self: stretch;
+  height: 56px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--color-gold-light), #c48f37);
+  color: var(--color-gold-contrast);
+  font: 800 20px var(--font-title);
+  box-shadow: 0 5px 0 #8a6224;
   cursor: pointer;
 }
 
@@ -145,7 +335,7 @@
 
 .error {
   margin: 0;
-  color: #c0392b;
+  color: #ff8a7a;
   font-weight: 600;
   text-align: center;
 }
@@ -164,4 +354,18 @@
   color: var(--color-text-muted);
   font-size: 0.82rem;
   text-align: center;
+}
+
+/* Five levels: one row that always fits the card, easiest on the left. Each button is as
+   wide as its name, and they share what's left. */
+.segmented.levels {
+  display: flex;
+  width: 100%;
+}
+
+.segmented.levels button {
+  flex: 1 1 auto;
+  padding: 10px 6px;
+  font-size: 0.8rem;
+  white-space: nowrap;
 }

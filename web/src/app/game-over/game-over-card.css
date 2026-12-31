@@ -1,106 +1,121 @@
-.game-over {
-  position: absolute;
-  /* Over the board only, not the coordinate strips to its left and below it. */
-  inset: 0 0 var(--coord-gutter) var(--coord-gutter);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
-  border-radius: var(--radius-md);
-  animation: game-over-in 220ms ease;
-}
-
-.game-over-card {
+/* A bottom sheet over the board: the result, then one big Rematch button within thumb reach. */
+.sheet {
+  position: fixed;
+  z-index: 41;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  width: min(100%, 560px);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border-strong);
+  border-radius: 28px 28px 0 0;
+  padding: 12px 20px max(28px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 28px 36px;
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
-  text-align: center;
+  gap: 16px;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
+  animation: rise 0.25s ease-out;
 }
 
-.game-over-title {
-  margin: 0;
-  font-family: var(--font-title);
-  font-size: clamp(1.6rem, 6vw, 2.1rem);
-  color: var(--color-accent);
-}
-
-.game-over.win .game-over-title {
-  color: var(--color-saffron);
-}
-
-.game-over.loss .game-over-title {
-  color: var(--color-text-muted);
-}
-
-.game-over-subtitle {
-  margin: 0 0 10px;
-  color: var(--color-text-muted);
-  font-size: 0.95rem;
-}
-
-.game-over-card button {
-  border: 1px solid var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  padding: 10px 20px;
-  border-radius: var(--radius-md);
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-@keyframes game-over-in {
+@keyframes rise {
   from {
+    translate: -50% 30%;
     opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .game-over {
+  .sheet {
     animation: none;
   }
 }
 
-.game-over-card {
-  /* The same width whatever the text, so the buttons sit side by side in every state. */
-  width: min(92%, 360px);
-  padding: 24px 20px;
+.grabber {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--color-border-strong);
+  align-self: center;
 }
 
-.buttons {
+.result {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
 }
 
-.game-over-card button.secondary {
-  background: var(--color-surface);
+.title {
+  margin: 0;
+  font: 800 34px var(--font-title);
   color: var(--color-text);
-  border-color: var(--color-border);
+}
+
+.win .title {
+  color: var(--color-gold-light);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
 }
 
 .request {
-  margin: 2px 0 8px;
-  padding: 8px 12px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-saffron) 18%, transparent);
+  margin: 0;
+  text-align: center;
   font-weight: 600;
-  font-size: 0.92rem;
+  color: var(--color-gold-light);
 }
 
 .request.waiting {
-  background: none;
   color: var(--color-text-muted);
-  font-weight: normal;
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 60px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--color-gold-light), #c48f37);
+  color: var(--color-gold-contrast);
+  font: 800 21px var(--font-title);
+  box-shadow: 0 6px 0 #8a6224;
+  cursor: pointer;
+}
+
+.main svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.main:active {
+  translate: 0 3px;
+  box-shadow: 0 3px 0 #8a6224;
+}
+
+.buttons {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.secondary {
+  height: 48px;
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
 }

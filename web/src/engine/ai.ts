@@ -1,8 +1,48 @@
-import { colOf, isKing, rowOf } from './board';
+import { BOARD_SIZE, colOf, isKing, rowOf } from './board';
 import { applyMove, forfeitableAfter, generateLegalMoves, removePiece } from './moves';
 import { BoardArray, LIGHT, Move, Side, Turn } from './types';
 
-export type Difficulty = 'beginner' | 'novice' | 'very-good';
+/** From weakest to strongest. Every level is meant to be beatable, and none plays the same game twice. */
+export type Difficulty = 'beginner' | 'easy' | 'intermediate' | 'hard' | 'very-hard';
+
+export const DIFFICULTIES: readonly Difficulty[] = ['beginner', 'easy', 'intermediate', 'hard', 'very-hard'];
+
+/** Settings saved before the five levels existed still load. */
+export function normalizeDifficulty(value: unknown): Difficulty {
+  if (typeof value === 'string' && (DIFFICULTIES as readonly string[]).includes(value)) return value as Difficulty;
+  if (value === 'novice') return 'intermediate';
+  if (value === 'very-good') return 'very-hard';
+  return 'intermediate';
+}
+
+/**
+ * How each level plays. The search depth (or time) sets how far ahead it looks; the rest makes
+ * it human and varied:
+ * - `randomChance`: how often it plays a careless move picked at random (it may hang a piece or
+ *   miss a capture), as a beginner does;
+ * - `forgetNfikh`: how often it doesn't notice that it may take a piece by nfikh;
+ * - `noise`: random points added to each move's score, so it misjudges close positions;
+ * - `window`: any move within this many points of the best one may be played, so the strong
+ *   levels still vary their games without making real mistakes.
+ * 100 points = one man.
+ */
+interface LevelStyle {
+  depth?: number;
+  timeMs?: number;
+  maxDepth?: number;
+  randomChance: number;
+  forgetNfikh: number;
+  noise: number;
+  window: number;
+}
+
+const LEVELS: Record<Difficulty, LevelStyle> = {
+  beginner: { depth: 1, randomChance: 0.4, forgetNfikh: 0.6, noise: 150, window: 0 },
+  easy: { depth: 2, randomChance: 0.15, forgetNfikh: 0.3, noise: 70, window: 0 },
+  intermediate: { depth: 4, randomChance: 0.04, forgetNfikh: 0.1, noise: 25, window: 0 },
+  hard: { timeMs: 250, maxDepth: 6, randomChance: 0, forgetNfikh: 0, noise: 0, window: 12 },
+  'very-hard': { timeMs: 500, maxDepth: 10, randomChance: 0, forgetNfikh: 0, noise: 0, window: 4 },
+};
 
 export interface AiOptions {
   difficulty: Difficulty;
@@ -11,7 +51,7 @@ export interface AiOptions {
   rng?: () => number;
   /** Injectable clock for deterministic tests; defaults to Date.now. */
   now?: () => number;
-  /** Time budget in ms for the "very-good" level's iterative deepening. */
+  /** Overrides the time budget, in ms, of the levels that search against the clock (hard, very hard). */
   timeBudgetMs?: number;
 }
 
@@ -31,12 +71,13 @@ function evaluate(board: BoardArray): number {
 
     let value = kinged ? KING_VALUE : MAN_VALUE;
     if (!kinged) {
-      const advancement = side === LIGHT ? row : 9 - row;
+      const advancement = side === LIGHT ? row : BOARD_SIZE - 1 - row;
       value += advancement * 2;
     }
-    const backRow = side === LIGHT ? 0 : 9;
+    const backRow = side === LIGHT ? 0 : BOARD_SIZE - 1;
     if (row === backRow) value += 5;
-    const centreDistance = Math.abs(col - 4.5) + Math.abs(row - 4.5);
+    const mid = (BOARD_SIZE - 1) / 2;
+    const centreDistance = Math.abs(col - mid) + Math.abs(row - mid);
     value += Math.max(0, 6 - centreDistance);
 
     score += side * value;
@@ -175,21 +216,40 @@ function searchRoot(
   return results;
 }
 
-function pickWithNoise(
-  results: { turn: Turn; score: number }[],
-  noise: number,
-  rng: () => number,
-): Turn {
-  let best = results[0];
-  let bestNoisy = best.score + (rng() * 2 - 1) * noise;
-  for (let i = 1; i < results.length; i++) {
-    const noisy = results[i].score + (rng() * 2 - 1) * noise;
-    if (noisy > bestNoisy) {
-      best = results[i];
-      bestNoisy = noisy;
-    }
+/** Plays one of the moves the level's style allows: the best after noise, or any within the window of the best. */
+function pick(results: { turn: Turn; score: number }[], style: LevelStyle, rng: () => number): Turn {
+  const scored = results.map((r) => ({ turn: r.turn, score: r.score + (rng() * 2 - 1) * style.noise }));
+  let best = scored[0].score;
+  for (const r of scored) if (r.score > best) best = r.score;
+  const candidates = scored.filter((r) => r.score >= best - style.window);
+  return candidates[Math.floor(rng() * candidates.length)].turn;
+}
+
+/** Iterative deepening within the time budget; the scores of the deepest search that finished. */
+function timedSearch(
+  board: BoardArray,
+  side: Side,
+  turns: Turn[],
+  strictMode: boolean,
+  budget: number,
+  maxDepth: number,
+  now: () => number,
+): { turn: Turn; score: number }[] {
+  // The clock is checked inside the search, not just between depths, so a deep search that
+  // runs out of time is abandoned (and the previous depth's answer kept) instead of overrunning
+  // the budget many times over.
+  const clock: SearchClock = { deadline: now() + budget, now, nodes: 0, timedOut: false };
+  let completed: { turn: Turn; score: number }[] = [];
+  for (let depth = 1; depth <= maxDepth; depth++) {
+    // Depth 1 always runs to completion, so there's always a searched move to play.
+    const timed = depth > 1 ? clock : undefined;
+    const results = searchRoot(board, side, depth, strictMode, turns, timed);
+    if (clock.timedOut) break;
+    completed = results;
+    const top = Math.max(...results.map((r) => r.score));
+    if (Math.abs(top) >= WIN_SCORE - 100 || now() >= clock.deadline) break;
   }
-  return best.turn;
+  return completed;
 }
 
 /**
@@ -202,44 +262,31 @@ export function chooseTurn(
   forfeitable: number[],
   options: AiOptions,
 ): Turn | null {
-  const turns = legalTurns(board, side, forfeitable, options.strictMode);
-  if (turns.length === 0) return null;
-  if (turns.length === 1) return turns[0];
+  const all = legalTurns(board, side, forfeitable, options.strictMode);
+  if (all.length === 0) return null;
+  if (all.length === 1) return all[0];
 
   const rng = options.rng ?? Math.random;
   const now = options.now ?? Date.now;
+  const style = LEVELS[options.difficulty] ?? LEVELS.intermediate;
 
-  switch (options.difficulty) {
-    case 'beginner': {
-      if (rng() < 0.35) {
-        return turns[Math.floor(rng() * turns.length)];
-      }
-      const results = searchRoot(board, side, 1, options.strictMode, turns);
-      return pickWithNoise(results, 160, rng);
-    }
-    case 'novice': {
-      const results = searchRoot(board, side, 3, options.strictMode, turns);
-      return pickWithNoise(results, 40, rng);
-    }
-    case 'very-good': {
-      // Iterative deepening within the time budget. The clock is checked inside the search,
-      // not just between depths, so a deep search that runs out of time is abandoned (and
-      // the previous depth's answer kept) instead of overrunning the budget many times over.
-      const budget = options.timeBudgetMs ?? 300;
-      const clock: SearchClock = { deadline: now() + budget, now, nodes: 0, timedOut: false };
-      let best = turns[0];
-      for (let depth = 1; depth <= 12; depth++) {
-        // Depth 1 always runs to completion, so there's always a searched move to play.
-        const timed = depth > 1 ? clock : undefined;
-        const results = searchRoot(board, side, depth, options.strictMode, turns, timed);
-        if (clock.timedOut) break;
-        results.sort((a, b) => b.score - a.score);
-        best = results[0].turn;
-        if (Math.abs(results[0].score) >= WIN_SCORE - 100 || now() >= clock.deadline) break;
-      }
-      return best;
-    }
+  // A weaker player sometimes doesn't notice the nfikh at all.
+  let turns = all;
+  if (forfeitable.length > 0 && style.forgetNfikh > 0 && rng() < style.forgetNfikh) {
+    const withoutNfikh = all.filter((t) => t.nfikh === null);
+    if (withoutNfikh.length > 0) turns = withoutNfikh;
   }
+  if (turns.length === 1) return turns[0];
+
+  if (style.randomChance > 0 && rng() < style.randomChance) {
+    return turns[Math.floor(rng() * turns.length)];
+  }
+
+  const results =
+    style.timeMs !== undefined
+      ? timedSearch(board, side, turns, options.strictMode, options.timeBudgetMs ?? style.timeMs, style.maxDepth ?? 10, now)
+      : searchRoot(board, side, style.depth ?? 1, options.strictMode, turns);
+  return pick(results, style, rng);
 }
 
 /** Picks a move for `side` when there's nothing to take by nfikh. Null when there is no legal move. */

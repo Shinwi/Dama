@@ -1,7 +1,7 @@
 import { BoardArray, LIGHT } from './types';
 
-export const BOARD_SIZE = 10;
-const FILES = 'abcdefghij';
+export const BOARD_SIZE = 8;
+const FILES = 'abcdefgh';
 
 export function squareIndex(row: number, col: number): number {
   return row * BOARD_SIZE + col;
@@ -49,17 +49,22 @@ export function sideOf(cell: number): number {
 }
 
 export function createEmptyBoard(): BoardArray {
-  return new Int8Array(100);
+  return new Int8Array(BOARD_SIZE * BOARD_SIZE);
 }
+
+/** Rows of men each side starts with. */
+const START_ROWS = 3;
+/** Men each side starts with: half the squares of its start rows. */
+export const PIECES_PER_SIDE = (START_ROWS * BOARD_SIZE) / 2;
 
 export function createInitialBoard(): BoardArray {
   const board = createEmptyBoard();
   for (let row = 0; row < BOARD_SIZE; row++) {
     for (let col = 0; col < BOARD_SIZE; col++) {
       if (!isPlayableSquare(row, col)) continue;
-      if (row <= 3) {
+      if (row < START_ROWS) {
         board[squareIndex(row, col)] = LIGHT;
-      } else if (row >= 6) {
+      } else if (row >= BOARD_SIZE - START_ROWS) {
         board[squareIndex(row, col)] = -LIGHT;
       }
     }

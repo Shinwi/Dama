@@ -80,12 +80,12 @@ describe('Board accessibility', () => {
     fixture.componentRef.setInput('flipped', true);
     await fixture.whenStable();
     const start = fixture.nativeElement.querySelector('button[tabindex="0"]') as HTMLButtonElement;
-    expect(start.getAttribute('data-square')).toBe('j10');
+    expect(start.getAttribute('data-square')).toBe('h8');
     start.focus();
     press('ArrowRight'); // rightwards on screen is towards a, when flipped
-    expect(focused()).toBe('h10');
+    expect(focused()).toBe('f8');
     press('ArrowUp');
-    expect(focused()).toBe('g9');
+    expect(focused()).toBe('e7');
   });
 
   it('is a labelled group, not an (invalid) grid', async () => {

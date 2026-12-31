@@ -18,14 +18,14 @@ describe('GameOverCard', () => {
     await fixture.whenStable();
   }
 
-  it('offline: New game', async () => {
+  it('offline: Rematch, or Home', async () => {
     await show(null);
-    expect(buttons()).toEqual(['New game']);
+    expect(buttons()).toEqual(['Rematch', 'Home']);
   });
 
-  it('online: Rematch or Back to menu', async () => {
+  it('online: Rematch or Home', async () => {
     await show({ you: false, opponent: false });
-    expect(buttons()).toEqual(['Rematch', 'Back to menu']);
+    expect(buttons()).toEqual(['Rematch', 'Home']);
     expect(status()).toBeNull();
   });
 
@@ -42,7 +42,7 @@ describe('GameOverCard', () => {
   it('online: waiting for the answer to your request', async () => {
     await show({ you: true, opponent: false });
     expect(status()).toBe('Rematch asked. Waiting for your opponent…');
-    expect(buttons()).toEqual(['Cancel', 'Back to menu']);
+    expect(buttons()).toEqual(['Cancel', 'Home']);
   });
 
   it('focus() puts focus on the main button', async () => {

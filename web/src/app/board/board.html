@@ -36,6 +36,7 @@
     @for (piece of pieces(); track piece.id) {
       <span
         class="piece"
+        [class.crowned]="piece.crowned"
         [class.captured]="piece.captured"
         [class.lifted]="piece.lifted"
         [style.transition-duration.ms]="piece.hopMs ?? null"
@@ -52,6 +53,9 @@
           }
         </span>
       </span>
+    }
+    @if (combo(); as combo) {
+      <span class="combo" data-testid="combo" [style.top.%]="combo.top" [style.left.%]="combo.left">×{{ combo.count }}</span>
     }
   </div>
 </div>

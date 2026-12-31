@@ -15,12 +15,12 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  /** The app opens on the home screen: press Start game to get to the board. */
+  /** The app opens on the home screen: Quick play's Play button gets to the board. */
   function startedApp() {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const start = [...fixture.nativeElement.querySelectorAll('button')].find(
-      (b: HTMLButtonElement) => b.textContent?.trim() === 'Start game',
+      (b: HTMLButtonElement) => b.textContent?.trim() === 'Play',
     ) as HTMLButtonElement;
     start.click();
     fixture.detectChanges();
@@ -34,10 +34,10 @@ describe('App', () => {
     expect(fixture.nativeElement.querySelectorAll('[data-testid="piece"]').length).toBe(0);
   });
 
-  it('renders the 40 starting pieces', () => {
+  it('renders the 24 starting pieces', () => {
     const fixture = startedApp();
     const pieces = fixture.nativeElement.querySelectorAll('[data-testid="piece"]');
-    expect(pieces.length).toBe(40);
+    expect(pieces.length).toBe(24);
   });
 
   it('shows "Your move." for White to move at the start', () => {
@@ -93,7 +93,7 @@ describe('App', () => {
     const game = TestBed.inject(GameService);
     const controller = game['controller'];
     // White c3 can take d4 (landing on e5) or step to b4.
-    controller.state = { ...controller.state, board: boardFrom({ light: ['c3'], dark: ['d4', 'j10'] }) };
+    controller.state = { ...controller.state, board: boardFrom({ light: ['c3'], dark: ['d4', 'h8'] }) };
     controller.resetSelection();
     game.tapSquare(parseSquare('c3'));
     await fixture.whenStable();
@@ -144,7 +144,7 @@ describe('describeGameOver', () => {
 
 describe('describeNfikh', () => {
   const settings = { ...defaultSettings(), mode: 'computer' as const, playerSide: LIGHT };
-  const e5 = 44; // row 4, col 4
+  const e5 = parseSquare('e5');
 
   it('says nothing when no piece was taken', () => {
     expect(describeNfikh(null, settings)).toBeNull();
@@ -169,7 +169,7 @@ describe('online wording', () => {
   const online = { ...defaultSettings(), mode: 'online' as const, playerSide: DARK };
 
   it('talks about "your opponent", not the computer', () => {
-    expect(describeNfikh({ square: 44, by: LIGHT }, online)).toBe(
+    expect(describeNfikh({ square: parseSquare('e5'), by: LIGHT }, online)).toBe(
       'Nfikh! Your opponent took your piece on e5: you missed a capture.',
     );
     expect(describeGameOver({ kind: 'win', winner: DARK }, online)?.subtitle).toBe('Your opponent has no legal move left.');

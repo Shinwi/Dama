@@ -46,7 +46,8 @@ dama/
                        imports. Unit tested with plain Vitest. rules-cases.json drives the
                        rule tests. Will move to shared/ in phase 3.
     src/app/game/      game flow controller + signals-based GameService
-    src/app/home/      home screen: opponent, difficulty/colour, board pattern, Start game
+    src/app/home/      home screen: lobby (Quick play, opponent tiles, language) + setup view
+    src/app/i18n/      English and Darija dictionaries (strings.ts) + the I18n language service
     src/app/board/     board component (inputs in, square-tap output)
     src/app/ai/        web worker + client wrapping src/engine/ai.ts
     src/app/audio/     synthesized sound engine (Web Audio, no audio files)
@@ -61,20 +62,30 @@ dama/
                        Grafana (server/grafana-dashboard.json).
 ```
 
+## Skills
+
+- `.claude/skills/dama-game-feel/`: how the game should look, move, sound and vibrate (per-event
+  feedback table, timing budget, celebrations, accessibility switches). Read it before
+  changing anything the player sees, hears or feels during play.
+
 ## Conventions
 
 - Keep game logic out of components; components only render and forward events.
-- Board = `Int8Array[100]`, index `row*10+col`, row 0 = rank 1 (Light's home), col 0 = file a.
+- Board = 8×8, `Int8Array[64]`, index `row*8+col` (`BOARD_SIZE` in engine/board.ts), row 0 =
+  rank 1 (Light's home), col 0 = file a.
   Cell values: 0 empty, ±1 man, ±2 king, positive = Light.
 - Testability hooks for Playwright: squares are buttons with `data-square="b4"`; pieces have
   `data-testid="piece"`, `data-square`, `data-color="light|dark"`, `data-king`; status line has
   `data-testid="status"`; the nfikh message has `data-testid="nfikh-note"`, a skipped turn's
-  `data-testid="timeout-note"`. The scoreboard has `name-light|dark`, `score-light|dark` (pieces
-  captured) and `clock-light|dark`; the move list `data-testid="move-list"`; the room chip
+  `data-testid="timeout-note"`. The two player bars have `name-light|dark`, `score-light|dark`
+  (pieces captured) and `clock-light|dark`; there is no move list; the room chip
   (once both players are in) `room-chip`, with `room-code` inside. The board has
   `data-theme="classic|wood|green"`.
 - No hints about which piece to move (no "must capture" rings): spotting captures, and missed
   ones to take by nfikh, is up to the player.
+- Every visible word comes from `app/i18n/strings.ts` (English and Darija, same shape): add a
+  string to both. Tests run in English (Playwright's default locale). The board never mirrors
+  in Darija (right to left); square names and digits stay as they are.
 - Settings (mode, difficulty, colour, board pattern, sound/music, strict mode) persist to
   `localStorage`. Online seats (room code + token) are kept in `localStorage` too
   (`SeatStore`), so closing Safari doesn't lose them; all tabs of one browser are one player.

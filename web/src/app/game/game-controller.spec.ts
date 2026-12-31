@@ -50,12 +50,12 @@ describe('GameController multi-jump tap sequencing', () => {
   });
 
   it('a second piece that could also capture cannot move in the same turn', () => {
-    // light c3, g1; dark d4, f6, h2 -> c3 has the chain above; g1xi3 is a separate,
+    // light c3, e1; dark d4, f6, f2 -> c3 has the chain above; e1xg3 is a separate,
     // independent single-hop capture for a different piece (see rules-cases.json).
-    const controller = controllerAt({ light: ['c3', 'g1'], dark: ['d4', 'f6', 'h2'] });
+    const controller = controllerAt({ light: ['c3', 'e1'], dark: ['d4', 'f6', 'f2'] });
 
-    controller.tapSquare(parseSquare('g1'));
-    expect(controller.tapSquare(parseSquare('i3'))).toBe('move');
+    controller.tapSquare(parseSquare('e1'));
+    expect(controller.tapSquare(parseSquare('g3'))).toBe('move');
     expect(controller.state.toMove).toBe(-1); // Dark's turn now
 
     // c3 still has an unplayed capture, but it's not Light's turn anymore — tapping it
@@ -68,14 +68,14 @@ describe('GameController multi-jump tap sequencing', () => {
   });
 
   it('strict mode only allows the capture that takes the most pieces', () => {
-    const controller = controllerAt({ light: ['c3', 'g1'], dark: ['d4', 'f6', 'h2'] }, true);
+    const controller = controllerAt({ light: ['c3', 'e1'], dark: ['d4', 'f6', 'f2'] }, true);
 
-    // g1's only capture takes 1 piece, which strict mode forbids while c3's 2-capture
-    // chain is available. g1 can still make a plain move (captures are optional).
-    controller.tapSquare(parseSquare('g1'));
-    expect(controller.selectionInfo.candidateMoves.map(moveNotation)).toEqual(['g1-f2']);
-    expect(controller.tapSquare(parseSquare('i3'))).toBe('illegal');
-    expect(controller.state.board[parseSquare('h2')]).toBe(-1);
+    // e1's only capture takes 1 piece, which strict mode forbids while c3's 2-capture
+    // chain is available. e1 can still make a plain move (captures are optional).
+    controller.tapSquare(parseSquare('e1'));
+    expect(controller.selectionInfo.candidateMoves.map(moveNotation)).toEqual(['e1-d2']);
+    expect(controller.tapSquare(parseSquare('g3'))).toBe('illegal');
+    expect(controller.state.board[parseSquare('f2')]).toBe(-1);
   });
 
   it('a capture is optional: a plain move can be played instead', () => {
@@ -86,13 +86,13 @@ describe('GameController multi-jump tap sequencing', () => {
   });
 
   it('tapping a destination plays the move that ends there, not one passing through it', () => {
-    // King j2 can go round the h4/h6/h8/f8 diamond either way: j2xg5xi7xg9xe7 or
-    // j2xe7xg9xi7xg5. g5 is the first stop of one and the end of the other.
-    const controller = controllerAt({ lightKings: ['j2'], dark: ['h4', 'h6', 'h8', 'f8'] });
+    // King g1 can go round the e3/e5/e7/c7 diamond either way: g1xd4xf6xd8xb6 or
+    // g1xb6xd8xf6xd4. d4 is the first stop of one and the end of the other.
+    const controller = controllerAt({ lightKings: ['g1'], dark: ['e3', 'e5', 'e7', 'c7'] });
 
-    controller.tapSquare(parseSquare('j2'));
-    expect(controller.tapSquare(parseSquare('g5'))).toBe('move');
-    expect(moveNotation(controller.lastMove!)).toBe('j2xe7xg9xi7xg5');
+    controller.tapSquare(parseSquare('g1'));
+    expect(controller.tapSquare(parseSquare('d4'))).toBe('move');
+    expect(moveNotation(controller.lastMove!)).toBe('g1xb6xd8xf6xd4');
   });
 
   it('asks which way to go when two capture routes end on the same square', () => {
@@ -113,8 +113,8 @@ describe('GameController multi-jump tap sequencing', () => {
   it('every legal move can be played: piece, destination, then the way if asked', () => {
     const positions = [
       chain,
-      { light: ['c3', 'g1'], dark: ['d4', 'f6', 'h2'] },
-      { lightKings: ['j2'], dark: ['h4', 'h6', 'h8', 'f8'] },
+      { light: ['c3', 'e1'], dark: ['d4', 'f6', 'f2'] },
+      { lightKings: ['g1'], dark: ['e3', 'e5', 'e7', 'c7'] },
       { light: ['c1'], dark: ['d2', 'd4', 'b2', 'b4'] },
     ];
     for (const pieces of positions) {
@@ -134,21 +134,21 @@ describe('GameController multi-jump tap sequencing', () => {
 });
 
 describe('GameController refused taps', () => {
-  // Light a9 is stuck: its only square forward, b10, holds a Dark piece it can't jump.
-  const position = { light: ['c3', 'a9'], dark: ['b10', 'j10'] };
+  // Light a7 is stuck: its only square forward, b8, holds a Dark piece it can't jump.
+  const position = { light: ['c3', 'a7'], dark: ['b8', 'h8'] };
 
   it('says why, from what is on the tapped square only', () => {
     const controller = controllerAt(position);
     expect(controller.tapSquare(parseSquare('e5'))).toBe('illegal');
     expect(controller.rejection).toEqual({ square: parseSquare('e5'), reason: 'empty' });
-    expect(controller.tapSquare(parseSquare('j10'))).toBe('illegal');
+    expect(controller.tapSquare(parseSquare('h8'))).toBe('illegal');
     expect(controller.rejection?.reason).toBe('opponent');
-    expect(controller.tapSquare(parseSquare('a9'))).toBe('illegal');
+    expect(controller.tapSquare(parseSquare('a7'))).toBe('illegal');
     expect(controller.rejection?.reason).toBe('stuck');
   });
 
   it('picking a piece up, putting it down, or switching pieces is not refused', () => {
-    const controller = controllerAt({ light: ['c3', 'e3'], dark: ['j10'] });
+    const controller = controllerAt({ light: ['c3', 'e3'], dark: ['h8'] });
     expect(controller.tapSquare(parseSquare('c3'))).toBe('none');
     expect(controller.tapSquare(parseSquare('e3'))).toBe('none'); // switched
     expect(controller.selectionInfo.selected).toBe(parseSquare('e3'));
@@ -161,7 +161,7 @@ describe('GameController refused taps', () => {
     const controller = controllerAt({ light: ['c1'], dark: ['d2', 'd4', 'b2', 'b4'] });
     controller.tapSquare(parseSquare('c1'));
     controller.tapSquare(parseSquare('c5')); // two ways there: choose
-    expect(controller.tapSquare(parseSquare('j10'))).toBe('illegal');
+    expect(controller.tapSquare(parseSquare('h8'))).toBe('illegal');
     expect(controller.rejection?.reason).toBe('route');
     expect(controller.selectionInfo.target).toBe(parseSquare('c5')); // still choosing
   });
@@ -170,7 +170,7 @@ describe('GameController refused taps', () => {
 describe('GameController nfikh', () => {
   // Light c3 can take d4 but plays a1-b2 instead: Dark may then take c3.
   function afterMissedCapture() {
-    const controller = controllerAt({ light: ['c3', 'a1'], dark: ['d4', 'j10'] });
+    const controller = controllerAt({ light: ['c3', 'a1'], dark: ['d4', 'a7'] });
     controller.tapSquare(parseSquare('a1'));
     controller.tapSquare(parseSquare('b2'));
     return controller;
@@ -185,8 +185,8 @@ describe('GameController nfikh', () => {
     expect(controller.state.toMove).toBe(DARK);
     expect(controller.lastNfikh).toEqual({ square: parseSquare('c3'), by: DARK });
 
-    controller.tapSquare(parseSquare('j10'));
-    expect(controller.tapSquare(parseSquare('i9'))).toBe('move');
+    controller.tapSquare(parseSquare('a7'));
+    expect(controller.tapSquare(parseSquare('b6'))).toBe('move');
     expect(controller.state.toMove).toBe(LIGHT);
     expect(controller.lastNfikh).not.toBeNull(); // still news for Light
 
@@ -196,20 +196,20 @@ describe('GameController nfikh', () => {
   });
 
   it('only one piece can be taken, and only before moving', () => {
-    const controller = controllerAt({ light: ['c3', 'g3', 'a1'], dark: ['d4', 'h4', 'j10'] });
+    const controller = controllerAt({ light: ['c3', 'e3', 'a1'], dark: ['d4', 'f4', 'a7'] });
     controller.tapSquare(parseSquare('a1'));
     controller.tapSquare(parseSquare('b2'));
 
     expect(controller.tapSquare(parseSquare('c3'))).toBe('nfikh');
-    expect(controller.tapSquare(parseSquare('g3'))).toBe('illegal');
+    expect(controller.tapSquare(parseSquare('e3'))).toBe('illegal');
     expect(controller.rejection?.reason).toBe('opponent'); // only one piece per turn
-    expect(controller.state.board[parseSquare('g3')]).toBe(1);
+    expect(controller.state.board[parseSquare('e3')]).toBe(1);
   });
 
   it('the chance is lost once the opponent moves instead', () => {
     const controller = afterMissedCapture();
-    controller.tapSquare(parseSquare('j10'));
-    expect(controller.tapSquare(parseSquare('i9'))).toBe('move');
+    controller.tapSquare(parseSquare('a7'));
+    expect(controller.tapSquare(parseSquare('b6'))).toBe('move');
     expect(controller.state.forfeitable).toEqual([]);
     expect(controller.state.board[parseSquare('c3')]).toBe(1);
   });
@@ -300,22 +300,22 @@ describe('GameController move list and the move timer', () => {
 
   it('lists every turn: who played, and the move', () => {
     const controller = start();
-    tap(controller, 'b4', 'a5', 'c7', 'b6');
+    tap(controller, 'c3', 'b4', 'b6', 'a5');
     expect(controller.plies.map((p) => [p.side, p.nfikh, p.move && moveNotation(p.move)])).toEqual([
-      [LIGHT, null, 'b4-a5'],
-      [DARK, null, 'c7-b6'],
+      [LIGHT, null, 'c3-b4'],
+      [DARK, null, 'b6-a5'],
     ]);
   });
 
   it('a skipped turn goes in the list with no move, and the other side moves', () => {
     const controller = start();
-    tap(controller, 'b4'); // picked up, then the time runs out
+    tap(controller, 'c3'); // picked up, then the time runs out
     controller.passTurn();
     expect(controller.state.toMove).toBe(DARK);
     expect(controller.selectionInfo.selected).toBeNull();
     expect(controller.lastTimeout).toBe(LIGHT);
     expect(controller.plies).toEqual([{ side: LIGHT, nfikh: null, move: null }]);
-    tap(controller, 'c7', 'b6');
+    tap(controller, 'b6', 'a5');
     expect(controller.lastTimeout).toBeNull(); // old news once a move is played
   });
 
@@ -331,8 +331,8 @@ describe('GameController move list and the move timer', () => {
 
   it('Undo takes the moves back out of the list', () => {
     const controller = new GameController({ ...defaultSettings(), mode: 'computer', playerSide: LIGHT });
-    tap(controller, 'b4', 'a5');
-    controller.applyExternalMove(controller.legalMoves.find((m) => moveNotation(m) === 'c7-b6')!);
+    tap(controller, 'c3', 'b4');
+    controller.applyExternalMove(controller.legalMoves.find((m) => moveNotation(m) === 'b6-a5')!);
     controller.undo();
     expect(controller.plies).toEqual([]);
   });
@@ -340,17 +340,17 @@ describe('GameController move list and the move timer', () => {
   it("rebuilds the list from the server's actions", () => {
     const controller = start();
     const reference = start();
-    tap(reference, 'b4', 'a5');
+    tap(reference, 'c3', 'b4');
     reference.passTurn();
     controller.loadHistory(
       [
-        { kind: 'move', path: [parseSquare('b4'), parseSquare('a5')], by: LIGHT },
+        { kind: 'move', path: [parseSquare('c3'), parseSquare('b4')], by: LIGHT },
         { kind: 'timeout', by: DARK },
       ],
       reference.state,
     );
     expect(controller.plies.map((p) => [p.side, p.move && moveNotation(p.move)])).toEqual([
-      [LIGHT, 'b4-a5'],
+      [LIGHT, 'c3-b4'],
       [DARK, null],
     ]);
     expect(controller.lastTimeout).toBe(DARK);

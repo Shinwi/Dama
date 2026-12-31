@@ -33,7 +33,7 @@ describe('AiClient', () => {
     board,
     side: LIGHT,
     forfeitable: [],
-    options: { difficulty: 'novice' as const, strictMode: false },
+    options: { difficulty: 'intermediate' as const, strictMode: false },
   };
 
   it('gives each request its own reply, even when an earlier one is answered first', async () => {

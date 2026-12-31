@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { I18n } from '../i18n/i18n';
+import { EN, Strings } from '../i18n/strings';
 import { OnlineStatus } from '../game/game.service';
 import { canShare, shareInvite } from './invite';
 
@@ -12,9 +14,10 @@ import { canShare, shareInvite } from './invite';
   templateUrl: './room-panel.html',
   styleUrl: './room-panel.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { role: 'region', 'aria-label': 'Online room' },
+  host: { role: 'region', '[attr.aria-label]': 't().room.region' },
 })
 export class RoomPanel {
+  protected readonly t = inject(I18n).t;
   readonly status = input.required<OnlineStatus>();
   protected readonly copied = signal(false);
   protected readonly canShare = canShare();
@@ -27,12 +30,12 @@ export class RoomPanel {
 
   /** "30s per move", "1 min per move", or "No move timer". */
   protected timerText(): string {
-    return describeMoveTime(this.status().moveTimeMs);
+    return describeMoveTime(this.status().moveTimeMs, this.t());
   }
 }
 
-export function describeMoveTime(ms: number): string {
-  if (ms <= 0) return 'No move timer';
+export function describeMoveTime(ms: number, t: Strings = EN): string {
+  if (ms <= 0) return t.room.noTimer;
   const seconds = Math.round(ms / 1000);
-  return seconds % 60 === 0 ? `${seconds / 60} min per move` : `${seconds}s per move`;
+  return seconds % 60 === 0 ? t.room.perMoveMinutes(seconds / 60) : t.room.perMoveSeconds(seconds);
 }

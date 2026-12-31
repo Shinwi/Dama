@@ -20,7 +20,7 @@ describe('RoomManager', () => {
     const view = manager.view(room, LIGHT);
     expect(view.yourSide).toBe(LIGHT);
     expect(view.opponentJoined).toBe(false);
-    expect(view.state.board).toHaveLength(100);
+    expect(view.state.board).toHaveLength(64);
   });
 
   it('gives the friend who joins the other side, whatever case they type the code in', () => {
@@ -48,34 +48,34 @@ describe('RoomManager', () => {
 
   it('plays legal moves in turn and refuses anything else', () => {
     const { manager, room } = twoPlayers();
-    expect(manager.play(room, DARK, { kind: 'move', path: [sq('c7'), sq('d6')] })).toEqual({ ok: false, error: 'Not your turn.' });
-    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('b4'), sq('b5')] })).toEqual({ ok: false, error: 'Illegal move.' });
+    expect(manager.play(room, DARK, { kind: 'move', path: [sq('f6'), sq('g5')] })).toEqual({ ok: false, error: 'Not your turn.' });
+    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('c3'), sq('c4')] })).toEqual({ ok: false, error: 'Illegal move.' });
     expect(manager.play(room, LIGHT, { kind: 'move', path: 'b4-a5' })).toEqual({ ok: false, error: 'Not a valid action.' });
     expect(room.seq).toBe(0);
 
-    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('b4'), sq('a5')] }).ok).toBe(true);
+    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('c3'), sq('b4')] }).ok).toBe(true);
     expect(room.seq).toBe(1);
     expect(room.state.toMove).toBe(DARK);
-    expect(room.lastAction).toEqual({ kind: 'move', path: [sq('b4'), sq('a5')], by: LIGHT });
+    expect(room.lastAction).toEqual({ kind: 'move', path: [sq('c3'), sq('b4')], by: LIGHT });
   });
 
   it('waits for the second player before anyone can move', () => {
     const manager = new RoomManager();
     const { room } = manager.create(LIGHT, false);
-    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('b4'), sq('a5')] }).ok).toBe(false);
+    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('c3'), sq('b4')] }).ok).toBe(false);
   });
 
   it('lets the opponent take a piece that skipped a capture, then move', () => {
     const { manager, room } = twoPlayers();
     // White c3 could take d4 but plays a1-b2.
-    room.state = { ...room.state, board: boardFrom({ light: ['c3', 'a1'], dark: ['d4', 'j10'] }) };
+    room.state = { ...room.state, board: boardFrom({ light: ['c3', 'a1'], dark: ['d4', 'a7'] }) };
     expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('a1'), sq('b2')] }).ok).toBe(true);
     expect(manager.play(room, DARK, { kind: 'nfikh', square: sq('b2') }).ok).toBe(false);
 
     expect(manager.play(room, DARK, { kind: 'nfikh', square: sq('c3') }).ok).toBe(true);
     expect(room.state.board[sq('c3')]).toBe(0);
     expect(room.state.toMove).toBe(DARK); // still Black's turn: now the move
-    expect(manager.play(room, DARK, { kind: 'move', path: [sq('j10'), sq('i9')] }).ok).toBe(true);
+    expect(manager.play(room, DARK, { kind: 'move', path: [sq('a7'), sq('b6')] }).ok).toBe(true);
     expect(room.state.toMove).toBe(LIGHT);
   });
 
@@ -120,7 +120,7 @@ describe('ending a game other than on the board', () => {
     const resigned = manager.resign(room, LIGHT);
     expect(resigned.ok && resigned.value.result).toBe('resigned');
     expect(manager.view(room, DARK).result).toEqual({ kind: 'resigned', winner: DARK });
-    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('b4'), sq('a5')] })).toEqual({ ok: false, error: 'The game is over.' });
+    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('c3'), sq('b4')] })).toEqual({ ok: false, error: 'The game is over.' });
     expect(manager.resign(room, DARK).ok).toBe(false);
     expect(manager.counts().active).toBe(0);
   });
@@ -146,9 +146,9 @@ describe('ending a game other than on the board', () => {
 
     // Offered on your own turn: it stands while you move, and lapses when the opponent moves.
     manager.offerDraw(room, LIGHT);
-    manager.play(room, LIGHT, { kind: 'move', path: [sq('b4'), sq('a5')] });
+    manager.play(room, LIGHT, { kind: 'move', path: [sq('c3'), sq('b4')] });
     expect(manager.view(room, DARK).drawOffer).toBe('opponent');
-    manager.play(room, DARK, { kind: 'move', path: [sq('c7'), sq('d6')] });
+    manager.play(room, DARK, { kind: 'move', path: [sq('f6'), sq('g5')] });
     expect(manager.view(room, DARK).drawOffer).toBeNull();
   });
 
@@ -214,7 +214,7 @@ describe('rematch', () => {
     expect(view.state.toMove).toBe(LIGHT);
     expect(manager.counts().active).toBe(1);
     // The new White (the old Black) moves first.
-    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('b4'), sq('a5')] }).ok).toBe(true);
+    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('c3'), sq('b4')] }).ok).toBe(true);
   });
 
   it('"No thanks" (or taking a request back) clears both requests', () => {
@@ -264,7 +264,7 @@ describe('the move timer', () => {
   it('starts over for the next player after a move, but not after an nfikh', () => {
     const { manager, room, wait } = timedRoom();
     wait(10_000);
-    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('b4'), sq('a5')] }).ok).toBe(true);
+    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('c3'), sq('b4')] }).ok).toBe(true);
     expect(manager.view(room, DARK).turnLeftMs).toBe(30_000);
   });
 
@@ -284,16 +284,16 @@ describe('the move timer', () => {
   it('accepts a move made at 0:00 that arrives inside the grace, and refuses one after it', () => {
     const { manager, room, wait } = timedRoom();
     wait(30_400);
-    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('b4'), sq('a5')] }).ok).toBe(true);
+    expect(manager.play(room, LIGHT, { kind: 'move', path: [sq('c3'), sq('b4')] }).ok).toBe(true);
     wait(31_000);
-    expect(manager.play(room, DARK, { kind: 'move', path: [sq('c7'), sq('b6')] })).toEqual({ ok: false, error: 'Out of time.' });
+    expect(manager.play(room, DARK, { kind: 'move', path: [sq('b6'), sq('a5')] })).toEqual({ ok: false, error: 'Out of time.' });
   });
 
   it('three time-outs in a row lose the game', () => {
     const { manager, room, wait } = timedRoom();
     const blackMoves = [
-      [sq('c7'), sq('b6')],
       [sq('b6'), sq('a5')],
+      [sq('d6'), sq('c5')],
     ];
     for (const path of blackMoves) {
       wait(31_000);
@@ -311,11 +311,11 @@ describe('the move timer', () => {
 
   it('keeps every action of the game, and a rematch keeps the timer', () => {
     const { manager, room, wait } = timedRoom();
-    manager.play(room, LIGHT, { kind: 'move', path: [sq('b4'), sq('a5')] });
+    manager.play(room, LIGHT, { kind: 'move', path: [sq('c3'), sq('b4')] });
     wait(31_000);
     manager.expireTurns();
     expect(manager.view(room, LIGHT).actions).toEqual([
-      { kind: 'move', path: [sq('b4'), sq('a5')], by: LIGHT },
+      { kind: 'move', path: [sq('c3'), sq('b4')], by: LIGHT },
       { kind: 'timeout', by: DARK },
     ]);
     manager.resign(room, LIGHT);

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal } from '@angular/core';
+import { I18n } from '../i18n/i18n';
 import { OnlineStatus } from '../game/game.service';
 import { canShare, copyText, shareInvite } from './invite';
 
@@ -18,14 +19,14 @@ import { canShare, copyText, shareInvite } from './invite';
       (click)="open.set(!open())"
     >
       <span class="dot" [class.gone]="!status().opponentConnected" aria-hidden="true"></span>
-      Room <span class="code" data-testid="room-code">{{ status().code }}</span>
+      {{ t().room.chip }} <span class="code" dir="ltr" data-testid="room-code">{{ status().code }}</span>
       <span class="more" aria-hidden="true">▾</span>
     </button>
     @if (open()) {
       <div class="menu" role="menu">
         <button type="button" role="menuitem" (click)="share()">{{ shareLabel() }}</button>
-        <button type="button" role="menuitem" (click)="copyCode()">{{ copied() === 'code' ? 'Code copied' : 'Copy room code' }}</button>
-        <button type="button" role="menuitem" class="danger" (click)="leaveRoom()">Leave room</button>
+        <button type="button" role="menuitem" (click)="copyCode()">{{ copied() === 'code' ? t().room.codeCopied : t().room.copyCode }}</button>
+        <button type="button" role="menuitem" class="danger" (click)="leaveRoom()">{{ t().room.leave }}</button>
       </div>
     }
   `,
@@ -109,6 +110,7 @@ import { canShare, copyText, shareInvite } from './invite';
   host: { '(document:click)': 'closeOutside($event)', '(keydown.escape)': 'open.set(false)' },
 })
 export class RoomChip {
+  protected readonly t = inject(I18n).t;
   readonly status = input.required<OnlineStatus>();
   readonly leave = output<void>();
 
@@ -117,8 +119,8 @@ export class RoomChip {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected shareLabel(): string {
-    if (this.copied() === 'link') return 'Link copied';
-    return canShare() ? 'Share invite' : 'Copy invite link';
+    if (this.copied() === 'link') return this.t().room.linkCopied;
+    return canShare() ? this.t().room.shareInvite : this.t().room.copyInvite;
   }
 
   async share(): Promise<void> {

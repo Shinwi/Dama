@@ -33,7 +33,7 @@ describe('passTurn (the move timer ran out)', () => {
     for (let i = 0; i < MAX_TIMEOUTS - 1; i++) {
       state = passTurn(state); // White runs out of time
       expect(outcome(state)).toEqual({ kind: 'ongoing' });
-      state = play(state, i === 0 ? 'c7' : 'b6', i === 0 ? 'b6' : 'a5'); // Black moves
+      state = play(state, i === 0 ? 'b6' : 'd6', i === 0 ? 'a5' : 'c5'); // Black moves
     }
     state = passTurn(state);
     expect(outcome(state)).toEqual({ kind: 'win', winner: DARK, onTime: true });
@@ -42,7 +42,7 @@ describe('passTurn (the move timer ran out)', () => {
   it('a move ends the run of time-outs', () => {
     let state = passTurn(passTurn(createInitialState())); // White, then Black, out of time
     expect(state.timeouts).toEqual({ light: 1, dark: 1 });
-    state = play(state, 'b4', 'a5');
+    state = play(state, 'c3', 'b4');
     expect(state.timeouts).toEqual({ light: 0, dark: 1 });
     expect(state.toMove).toBe(DARK);
   });

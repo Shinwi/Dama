@@ -21,16 +21,16 @@ describe('describeMove', () => {
   });
 
   it('spells out a multi-jump and how many it took', () => {
-    const chain = move({ light: ['c5'], dark: ['d6', 'd8'] }, LIGHT, 'c9');
-    expect(describeMove(chain, vsComputer)).toBe('You played c5 takes e7 takes c9, 2 pieces captured.');
+    const chain = move({ light: ['c3'], dark: ['d4', 'd6'] }, LIGHT, 'c7');
+    expect(describeMove(chain, vsComputer)).toBe('You played c3 takes e5 takes c7, 2 pieces captured.');
   });
 
   it('mentions a captured king and a promotion', () => {
-    const kingTaken = move({ light: ['g7'], darkKings: ['h8'] }, LIGHT, 'i9');
-    expect(describeMove(kingTaken, vsComputer)).toBe('You played g7 takes i9, a king captured.');
+    const kingTaken = move({ light: ['e5'], darkKings: ['f6'] }, LIGHT, 'g7');
+    expect(describeMove(kingTaken, vsComputer)).toBe('You played e5 takes g7, a king captured.');
 
-    const toLastRow = move({ light: ['b9'] }, LIGHT, 'a10');
-    expect(describeMove(toLastRow, vsComputer)).toBe('You played b9 to a10, promoted to king.');
+    const toLastRow = move({ light: ['b7'] }, LIGHT, 'a8');
+    expect(describeMove(toLastRow, vsComputer)).toBe('You played b7 to a8, promoted to king.');
   });
 
   it('names the side in 1v1', () => {
@@ -51,10 +51,10 @@ describe('GameService announcements', () => {
   });
 
   it('announces the player move, then Undo and New game', async () => {
+    service.tapSquare(parseSquare('c3'));
     service.tapSquare(parseSquare('b4'));
-    service.tapSquare(parseSquare('a5'));
     TestBed.tick();
-    expect(service.announcement()).toBe('You played b4 to a5.');
+    expect(service.announcement()).toBe('You played c3 to b4.');
 
     service.boardSettled();
     await new Promise((resolve) => setTimeout(resolve));

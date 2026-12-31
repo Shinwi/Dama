@@ -10,12 +10,12 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { colOf, isKing, rowOf, squareName } from '../../engine/board';
+import { BOARD_SIZE, colOf, isKing, rowOf, squareName } from '../../engine/board';
 import { BoardArray, Move } from '../../engine/types';
 import type { BoardTheme, UpdateKind } from '../game/game-controller';
 
 interface CellView {
-  /** Position as drawn: visualRow * 10 + visualCol, top-left first. */
+  /** Position as drawn: visualRow * N + visualCol, top-left first. */
   key: number;
   square: number;
   playable: boolean;
@@ -31,8 +31,12 @@ interface CellView {
   tabIndex: 0 | -1;
 }
 
-/** The drawn bottom-left square (a1, or j10 when flipped) holds the Tab stop until another is focused. */
-const DEFAULT_FOCUS_KEY = 90;
+const N = BOARD_SIZE;
+/** One square's size, as a percentage of the board. */
+const CELL_PCT = 100 / N;
+
+/** The drawn bottom-left square (a1, or h8 when flipped) holds the Tab stop until another is focused. */
+const DEFAULT_FOCUS_KEY = (N - 1) * N;
 
 interface PieceState {
   id: string;
@@ -44,6 +48,16 @@ interface PieceState {
   lifted?: boolean;
   /** How long this piece's slide to its next square takes, while it's the one moving. */
   hopMs?: number;
+  /** Just promoted: its crown pops in (once; the flag clears when the pop is over). */
+  crowned?: boolean;
+}
+
+/** After a capture of 2 or more pieces: "×3" pops up over the landing square, then goes. */
+export interface ComboView {
+  key: number;
+  count: number;
+  top: number;
+  left: number;
 }
 
 interface PieceView extends PieceState {
@@ -51,15 +65,20 @@ interface PieceView extends PieceState {
   left: number;
 }
 
-const FILES = 'abcdefghij';
+const FILES = 'abcdefgh';
 
 const MOVE_HOP_MS = 170;
 const CAPTURE_HOP_MS = 210;
 /** How long a jumped piece takes to fade out, starting as the mover passes over it. */
 const CAPTURE_FADE_MS = 210;
+/** How long the crown pop (and its ring) and the "×3" counter stay on, as in board.css. */
+const CROWN_MS = 700;
+const COMBO_MS = 1000;
 
 @Component({
   selector: 'app-board',
+  // The board never mirrors: a1 stays bottom-left in Darija too.
+  host: { dir: 'ltr' },
   templateUrl: './board.html',
   styleUrl: './board.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -105,7 +124,7 @@ export class Board {
 
   /** Rank numbers down the left of the board, top to bottom as drawn. */
   readonly rankLabels = computed(() => {
-    const ranks = Array.from({ length: 10 }, (_, i) => String(10 - i));
+    const ranks = Array.from({ length: N }, (_, i) => String(N - i));
     return this.flipped() ? ranks.reverse() : ranks;
   });
 
@@ -126,13 +145,13 @@ export class Board {
     const focusKey = this.focusKey();
 
     const result: CellView[] = [];
-    for (let visualRow = 0; visualRow < 10; visualRow++) {
-      for (let visualCol = 0; visualCol < 10; visualCol++) {
-        const row = flipped ? visualRow : 9 - visualRow;
-        const col = flipped ? 9 - visualCol : visualCol;
-        const square = row * 10 + col;
+    for (let visualRow = 0; visualRow < N; visualRow++) {
+      for (let visualCol = 0; visualCol < N; visualCol++) {
+        const row = flipped ? visualRow : N - 1 - visualRow;
+        const col = flipped ? N - 1 - visualCol : visualCol;
+        const square = row * N + col;
         const playable = (row + col) % 2 === 0;
-        const key = visualRow * 10 + visualCol;
+        const key = visualRow * N + visualCol;
         const cell = {
           key,
           square,
@@ -174,9 +193,9 @@ export class Board {
       }
       const row = rowOf(piece.square);
       const col = colOf(piece.square);
-      const visualRow = flipped ? row : 9 - row;
-      const visualCol = flipped ? 9 - col : col;
-      return { ...piece, top: visualRow * 10, left: visualCol * 10 };
+      const visualRow = flipped ? row : N - 1 - row;
+      const visualCol = flipped ? N - 1 - col : col;
+      return { ...piece, top: visualRow * CELL_PCT, left: visualCol * CELL_PCT };
     });
   });
 
@@ -234,8 +253,8 @@ export class Board {
    * Space are the button's own click, i.e. a tap.
    */
   onKeydown(event: KeyboardEvent, cell: CellView): void {
-    const row = Math.floor(cell.key / 10);
-    const col = cell.key % 10;
+    const row = Math.floor(cell.key / N);
+    const col = cell.key % N;
     let target: [number, number];
     switch (event.key) {
       case 'ArrowLeft':
@@ -245,7 +264,7 @@ export class Board {
         target = [row, col + 2];
         break;
       case 'ArrowUp':
-        target = [row - 1, col < 9 ? col + 1 : col - 1];
+        target = [row - 1, col < N - 1 ? col + 1 : col - 1];
         break;
       case 'ArrowDown':
         target = [row + 1, col > 0 ? col - 1 : col + 1];
@@ -255,8 +274,8 @@ export class Board {
     }
     event.preventDefault();
     const [toRow, toCol] = target;
-    if (toRow < 0 || toRow > 9 || toCol < 0 || toCol > 9) return;
-    const key = toRow * 10 + toCol;
+    if (toRow < 0 || toRow > N - 1 || toCol < 0 || toCol > N - 1) return;
+    const key = toRow * N + toCol;
     this.focusKey.set(key);
     this.host.nativeElement.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus();
   }
@@ -288,6 +307,27 @@ export class Board {
       [{ translate: '0' }, { translate: '-9%' }, { translate: '9%' }, { translate: '-9%' }, { translate: '9%' }, { translate: '0' }],
       320,
     );
+  }
+
+  private comboCount = 0;
+  private readonly comboState = signal<{ key: number; count: number; square: number } | null>(null);
+  readonly combo = computed<ComboView | null>(() => {
+    const combo = this.comboState();
+    if (!combo) return null;
+    const flipped = this.flipped();
+    const row = rowOf(combo.square);
+    const col = colOf(combo.square);
+    const visualRow = flipped ? row : N - 1 - row;
+    const visualCol = flipped ? N - 1 - col : col;
+    return { key: combo.key, count: combo.count, top: visualRow * CELL_PCT, left: visualCol * CELL_PCT };
+  });
+
+  private showCombo(square: number, count: number): void {
+    const key = ++this.comboCount;
+    this.comboState.set({ key, count, square });
+    void delay(COMBO_MS).then(() => {
+      if (this.comboState()?.key === key) this.comboState.set(null);
+    });
   }
 
   private reducedMotion(): boolean {
@@ -414,8 +454,16 @@ export class Board {
     }
 
     this.pieceStates.update((list) =>
-      list.map((p) => (p.id === moverId ? { ...p, lifted: false, hopMs: undefined, king: p.king || move.promotes } : p)),
+      list.map((p) =>
+        p.id === moverId ? { ...p, lifted: false, hopMs: undefined, king: p.king || move.promotes, crowned: move.promotes } : p,
+      ),
     );
+    if (move.promotes) {
+      void delay(CROWN_MS).then(() =>
+        this.pieceStates.update((list) => list.map((p) => (p.id === moverId && p.crowned ? { ...p, crowned: false } : p))),
+      );
+    }
+    if (move.captures.length >= 2) this.showCombo(move.path[move.path.length - 1], move.captures.length);
 
     // Whatever happened along the way, end up showing exactly the real board.
     const shown = this.pieceStates()
