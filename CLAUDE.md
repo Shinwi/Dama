@@ -52,6 +52,8 @@ dama/
     src/app/ai/        web worker + client wrapping src/engine/ai.ts
     src/app/audio/     synthesized sound engine (Web Audio, no audio files)
     src/app/online/    Socket.IO client for online rooms + the room-code panel
+    src/fight/         the duel (experimental): pure TS stick-fight engine + its bot
+    src/app/duel/      the duel's fight screen (canvas, touch buttons, keys)
     src/protocol/      online.ts: the client/server message types (plain types only)
     e2e/               Playwright tests
   server/              online rooms prototype: Node.js + Socket.IO, rooms in memory, every

@@ -30,12 +30,14 @@ import { Difficulty } from '../engine/ai';
 import { Nfikh, Settings } from './game/game-controller';
 import { I18n } from './i18n/i18n';
 import { Flag } from './i18n/flag';
+import { Duel } from './duel/duel';
+import { rostersFrom } from '../fight/fight';
 import { Haptics } from './haptics/haptics';
 import { EN, Strings } from './i18n/strings';
 
 @Component({
   selector: 'app-root',
-  imports: [Flag, Board, Home, RoomPanel, RoomChip, PlayerBar, TapToast, OnlinePrompt, GameOverCard],
+  imports: [Duel, Flag, Board, Home, RoomPanel, RoomChip, PlayerBar, TapToast, OnlinePrompt, GameOverCard],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -218,7 +220,9 @@ export class App {
    * slide across it).
    */
   protected readonly gameOver = computed(() =>
-    this.game.moving() ? null : describeGameOver(this.game.outcome(), this.perspective(), this.game.endReason(), this.i18n.t()),
+    this.game.moving() || this.game.duel()
+      ? null
+      : describeGameOver(this.game.outcome(), this.perspective(), this.game.endReason(), this.i18n.t(), this.game.duelResult()?.stake),
   );
 
   /**
@@ -274,6 +278,34 @@ export class App {
 
   /** Resign asks "Are you sure?" first: the first tap shows Yes / No. */
   protected readonly confirmingResign = signal(false);
+
+  // ---- The duel (experimental, vs the computer) ------------------------------------------
+
+  protected readonly duelOfferOpen = signal(false);
+  private readonly duelAccept = viewChild<ElementRef<HTMLButtonElement>>('duelAccept');
+  /** The offer sheet takes the focus to its Fight! button, like the other sheets. */
+  private readonly focusDuelOffer = effect(() => this.duelAccept()?.nativeElement.focus());
+
+  /** "Your 1 king against its 4 men…": what each side would fight with. */
+  protected readonly duelOfferText = computed(() => {
+    const t = this.i18n.t();
+    const rosters = rostersFrom(this.game.state());
+    const mine = this.game.settings().playerSide === LIGHT ? rosters.light : rosters.dark;
+    const theirs = this.game.settings().playerSide === LIGHT ? rosters.dark : rosters.light;
+    return t.duel.offerBody(t.duel.roster(mine.men, mine.kings), t.duel.roster(theirs.men, theirs.kings));
+  });
+
+  protected duelStakeText(favourite: Side | null): string {
+    const d = this.i18n.t().duel;
+    if (favourite === null) return d.stakeLevel;
+    return favourite === this.game.settings().playerSide ? d.stakeFavourite : d.stakeUnderdog;
+  }
+
+  protected acceptDuel(): void {
+    this.duelOfferOpen.set(false);
+    this.audio.unlock();
+    this.game.startDuel();
+  }
   /** The claim-win moment the player chose to "Keep waiting" past. */
   private readonly claimDismissedAt = signal<number | null>(null);
 
@@ -450,6 +482,8 @@ export interface GameOverInfo {
   variant: 'win' | 'loss' | 'neutral';
   title: string;
   subtitle: string;
+  /** Won or lost in a duel at double: shown as a ×2 badge. */
+  stake?: number;
 }
 
 /**
@@ -459,10 +493,22 @@ export interface GameOverInfo {
 export function describeGameOver(
   outcome: Outcome,
   settings: Settings,
-  reason: RoomResult['kind'] | null = null,
+  reason: RoomResult['kind'] | 'duel' | null = null,
   t: Strings = EN,
+  stake = 1,
 ): GameOverInfo | null {
   const o = t.over;
+  if (reason === 'duel') {
+    if (outcome.kind === 'draw') return { variant: 'neutral', title: o.draw, subtitle: o.duelDraw };
+    if (outcome.kind !== 'win') return null;
+    const youWon = outcome.winner === settings.playerSide;
+    return {
+      variant: youWon ? 'win' : 'loss',
+      title: youWon ? o.youWin : o.youLose,
+      subtitle: youWon ? o.duelWon(stake) : o.duelLost(stake),
+      stake,
+    };
+  }
   if (outcome.kind === 'draw') {
     return { variant: 'neutral', title: o.draw, subtitle: reason === 'draw_agreed' ? o.drawAgreed : o.draw50 };
   }

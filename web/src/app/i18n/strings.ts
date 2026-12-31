@@ -123,6 +123,37 @@ export interface Strings {
     them: (name: string, inARow: string) => string;
   };
 
+  duel: {
+    /** The action button, and the fight screen's name. */
+    duel: string;
+    offerTitle: string;
+    /** "Your 1 king against its 4 men…" */
+    offerBody: (yours: string, theirs: string) => string;
+    stakeUnderdog: string;
+    stakeFavourite: string;
+    stakeLevel: string;
+    accept: string;
+    decline: string;
+    /** "1 king", "4 men", "2 men and 1 king". */
+    roster: (men: number, kings: number) => string;
+    king: string;
+    man: string;
+    fight: string;
+    ko: string;
+    timeUp: string;
+    youWin: string;
+    youLose: string;
+    draw: string;
+    left: string;
+    right: string;
+    jump: string;
+    punch: string;
+    kick: string;
+    block: string;
+    keysHelp: string;
+    timeLeft: (seconds: number) => string;
+    health: (who: string, percent: number) => string;
+  };
   over: {
     draw: string;
     drawAgreed: string;
@@ -141,6 +172,9 @@ export interface Strings {
     youGone: string;
     themNoMoves: (them: string) => string;
     youNoMoves: string;
+    duelWon: (stake: number) => string;
+    duelLost: (stake: number) => string;
+    duelDraw: string;
     sideNoMoves: (side: string) => string;
     rematch: string;
     home: string;
@@ -309,6 +343,37 @@ export const EN: Strings = {
     them: (name, inARow) => `${name} ran out of time: your move again. ${inARow}`,
   },
 
+  duel: {
+    duel: 'Duel',
+    offerTitle: 'Duel the computer?',
+    offerBody: (yours, theirs) => `Your ${yours} against its ${theirs}, as stick fighters, one at a time. Kings hit harder.`,
+    stakeUnderdog: 'Win: a normal win. Lose: you lose double.',
+    stakeFavourite: 'Win: double. Lose: a normal loss.',
+    stakeLevel: 'Win or lose: a normal game.',
+    accept: 'Fight!',
+    decline: 'Not now',
+    roster: (men, kings) =>
+      [men ? `${men} ${men === 1 ? 'man' : 'men'}` : '', kings ? `${kings} ${kings === 1 ? 'king' : 'kings'}` : '']
+        .filter(Boolean)
+        .join(' and '),
+    king: 'King',
+    man: 'Man',
+    fight: 'Fight!',
+    ko: 'K.O.!',
+    timeUp: 'Time!',
+    youWin: 'You win the duel!',
+    youLose: 'You lose the duel',
+    draw: 'The duel is a draw',
+    left: 'Move left',
+    right: 'Move right',
+    jump: 'Jump',
+    punch: 'Punch',
+    kick: 'Kick',
+    block: 'Block',
+    keysHelp: 'Keys: ← → move, ↑ jump, J punch, K kick, L block',
+    timeLeft: (s) => `${s} seconds left`,
+    health: (who, p) => `${who}: ${p}% health`,
+  },
   over: {
     draw: 'Draw',
     drawAgreed: 'Draw by agreement.',
@@ -327,6 +392,9 @@ export const EN: Strings = {
     youGone: "You didn't come back in time.",
     themNoMoves: (them) => `${them} has no legal move left.`,
     youNoMoves: 'You have no legal move left.',
+    duelWon: (stake) => (stake === 2 ? 'Won in a duel: double!' : 'Won in a duel.'),
+    duelLost: (stake) => (stake === 2 ? 'Lost the duel: double the loss.' : 'Lost the duel.'),
+    duelDraw: 'The duel ended level.',
     sideNoMoves: (side) => `${side} has no legal move left.`,
     rematch: 'Rematch',
     home: 'Home',
@@ -495,6 +563,37 @@ export const AR: Strings = {
     them: (name, inARow) => `سالا الوقت على ${name}: عاوتاني نوبتك. ${inARow}`,
   },
 
+  duel: {
+    duel: 'مبارزة',
+    offerTitle: 'تبارز مع الكمبيوتر؟',
+    offerBody: (yours, theirs) => `${yours} ديالك ضد ${theirs} ديالو، بحال المقاتلين، واحد بواحد. الملوك كيضربو قوي.`,
+    stakeUnderdog: 'إلا ربحتي: ربحة عادية. إلا خسرتي: كتخسر جوج مرات.',
+    stakeFavourite: 'إلا ربحتي: جوج مرات. إلا خسرتي: خسارة عادية.',
+    stakeLevel: 'ربحتي ولا خسرتي: طرح عادي.',
+    accept: 'يلّاه!',
+    decline: 'ماشي دابا',
+    roster: (men, kings) =>
+      [men ? (men === 1 ? 'حجرة' : `${men} حجرات`) : '', kings ? (kings === 1 ? 'ملك' : `${kings} ملوك`) : '']
+        .filter(Boolean)
+        .join(' و '),
+    king: 'ملك',
+    man: 'حجرة',
+    fight: 'يلّاه!',
+    ko: 'K.O.!',
+    timeUp: 'سالا الوقت!',
+    youWin: 'ربحتي المبارزة!',
+    youLose: 'خسرتي المبارزة',
+    draw: 'المبارزة تعادل',
+    left: 'ليسر',
+    right: 'ليمن',
+    jump: 'نقز',
+    punch: 'بونية',
+    kick: 'شوطة',
+    block: 'دفاع',
+    keysHelp: 'الأزرار: ← → تحرك، ↑ نقز، J بونية، K شوطة، L دفاع',
+    timeLeft: (s) => `بقات ${s} ثانية`,
+    health: (who, p) => `${who}: ${p}% ديال الصحة`,
+  },
   over: {
     draw: 'تعادل',
     drawAgreed: 'تعادل بالاتفاق.',
@@ -513,6 +612,9 @@ export const AR: Strings = {
     youGone: 'ما رجعتيش فالوقت.',
     themNoMoves: (them) => `${them} ما بقات عندو حتى حركة.`,
     youNoMoves: 'ما بقات عندك حتى حركة.',
+    duelWon: (stake) => (stake === 2 ? 'ربحتي فالمبارزة: جوج مرات!' : 'ربحتي فالمبارزة.'),
+    duelLost: (stake) => (stake === 2 ? 'خسرتي المبارزة: الخسارة جوج مرات.' : 'خسرتي المبارزة.'),
+    duelDraw: 'المبارزة سالات بالتعادل.',
     sideNoMoves: (side) => `${side} ما بقات عندهم حتى حركة.`,
     rematch: 'عاود',
     home: 'الرئيسية',

@@ -10,7 +10,12 @@
 >
   <div class="grabber" aria-hidden="true"></div>
   <div class="result">
-    <h2 class="title" id="game-over-title">{{ info().title }}</h2>
+    <h2 class="title" id="game-over-title">
+      {{ info().title }}
+      @if (info().stake === 2) {
+        <span class="stake" data-testid="stake">×2</span>
+      }
+    </h2>
     <p class="subtitle" id="game-over-subtitle">{{ info().subtitle }}</p>
   </div>
 

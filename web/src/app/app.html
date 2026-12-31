@@ -125,6 +125,11 @@
             <svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2"></path></svg>{{ t().game.undo }}
           </button>
         }
+        @if (game.duelOffer()) {
+          <button type="button" class="action duel-action" aria-haspopup="dialog" (click)="duelOfferOpen.set(true)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M14 14l-2 2 4 4 2-2zM20 4L10 14M10 14l2 2-4 4-2-2z"></path></svg>{{ t().duel.duel }}
+          </button>
+        }
         @if (!game.online()) {
           <button type="button" class="action" (click)="newGame()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"></path></svg>{{ t().game.newGame }}
@@ -180,6 +185,29 @@
           </ul>
         </details>
       </section>
+    }
+
+    @if (duelOfferOpen() && game.duelOffer(); as offer) {
+      <div class="sheet-backdrop" (click)="duelOfferOpen.set(false)"></div>
+      <section class="sheet duel-offer" role="dialog" aria-modal="true" aria-labelledby="duel-offer-title" (keydown.escape)="duelOfferOpen.set(false)">
+        <div class="grabber" aria-hidden="true"></div>
+        <h2 id="duel-offer-title">{{ t().duel.offerTitle }}</h2>
+        <p>{{ duelOfferText() }}</p>
+        <p class="duel-stake">{{ duelStakeText(offer.favourite) }}</p>
+        <div class="sheet-row">
+          <button type="button" class="pill" (click)="duelOfferOpen.set(false)">{{ t().duel.decline }}</button>
+          <button type="button" class="pill main" #duelAccept (click)="acceptDuel()">{{ t().duel.accept }}</button>
+        </div>
+      </section>
+    }
+
+    @if (game.duel(); as duel) {
+      <app-duel
+        [rosters]="duel.rosters"
+        [playerSide]="duel.playerSide"
+        [skill]="duel.skill"
+        (finished)="game.finishDuel($event)"
+      ></app-duel>
     }
 
     @if (gameOver(); as result) {

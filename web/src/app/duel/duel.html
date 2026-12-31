@@ -1,0 +1,66 @@
+<header class="hud">
+  @for (bar of bars(); track bar.side; let i = $index) {
+    <div class="bar" [class.theirs]="i === 1" [attr.data-testid]="i === 0 ? 'duel-you' : 'duel-them'">
+      <div class="who">
+        <span class="name">{{ bar.name }}</span>
+        <span class="kind">{{ bar.kind }}</span>
+      </div>
+      <div
+        class="life"
+        role="meter"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="bar.percent"
+        [attr.aria-label]="bar.label"
+        [class.low]="bar.low"
+      >
+        <span class="fill" [style.width.%]="bar.percent"></span>
+      </div>
+      <div class="pips" aria-hidden="true">
+        @for (pip of bar.pips; track $index) {
+          <span class="pip" [class.king]="pip.king" [class.out]="pip.out" [class.active]="pip.active"></span>
+        }
+      </div>
+    </div>
+    @if (i === 0) {
+      <span class="timer" dir="ltr" role="timer" [attr.aria-label]="t().duel.timeLeft(seconds())">{{ seconds() }}</span>
+    }
+  }
+</header>
+
+<div class="arena">
+  <canvas #canvas aria-hidden="true"></canvas>
+  @if (bannerText(); as text) {
+    <p class="banner" data-testid="duel-banner">{{ text }}</p>
+  }
+  <p class="visually-hidden" aria-live="assertive">{{ announcement() }}</p>
+</div>
+
+<div class="controls">
+  @for (group of ['move', 'hit']; track group) {
+    <div class="pad" [class.hit]="group === 'hit'">
+      @for (control of controls; track control.button) {
+        @if (control.side === group) {
+          <button
+            type="button"
+            class="key"
+            [class.main]="control.button === 'punch' || control.button === 'kick'"
+            [class.down]="isHeld(control.button)"
+            [attr.aria-label]="t().duel[control.button]"
+            (pointerdown)="press(control.button, $event)"
+            (pointerup)="release(control.button)"
+            (pointercancel)="release(control.button)"
+            (lostpointercapture)="release(control.button)"
+            (contextmenu)="$event.preventDefault()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="control.icon"></path></svg>
+            @if (group === 'hit') {
+              <span class="key-label">{{ t().duel[control.button] }}</span>
+            }
+          </button>
+        }
+      }
+    </div>
+  }
+</div>
+<p class="keys-help">{{ t().duel.keysHelp }}</p>

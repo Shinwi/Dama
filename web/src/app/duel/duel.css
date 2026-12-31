@@ -1,0 +1,285 @@
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+  background: #0b1612;
+  color: var(--color-text);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+/* ---- Life bars: yours on the left, the computer's on the right, the clock between. */
+.hud {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bar.theirs {
+  align-items: flex-end;
+}
+
+.who {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.kind {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.life {
+  width: 100%;
+  height: 14px;
+  border-radius: 7px;
+  background: #3a1414;
+  border: 2px solid #f0c878;
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: #7cc46b;
+  transition: width 120ms linear;
+}
+
+.theirs .fill {
+  margin-inline-start: auto;
+}
+
+.life.low .fill {
+  background: #e0533d;
+}
+
+.pips {
+  display: flex;
+  gap: 4px;
+}
+
+.pip {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-text);
+  opacity: 0.9;
+}
+
+.pip.king {
+  background: #f0c878;
+}
+
+.pip.out {
+  opacity: 0.2;
+}
+
+.pip.active {
+  box-shadow: 0 0 0 2px #0b1612, 0 0 0 3.5px currentColor;
+}
+
+.timer {
+  min-width: 48px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: #182a23;
+  text-align: center;
+  font: 800 24px var(--font-title);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- The arena. */
+.arena {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  margin-inline: auto;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #4e301b;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.banner {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 0 16px;
+  font: 800 clamp(30px, 10vw, 56px) var(--font-title);
+  color: #f0c878;
+  text-shadow: 0 3px 0 #2a1d05, 0 0 2px #000;
+  pointer-events: none;
+  animation: banner-in 260ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+@keyframes banner-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+/* ---- Buttons: move on the left thumb, fight on the right. */
+.controls {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* The board never mirrors in Darija, and neither do these: left still moves left. */
+:host {
+  direction: ltr;
+}
+
+.pad {
+  display: grid;
+  --key: min(60px, calc((100vw - 52px) / 6.4));
+  grid-template-columns: repeat(3, var(--key));
+  grid-template-rows: var(--key) var(--key);
+  gap: 6px;
+}
+
+/* Left, jump, right: jump sits above, between the arrows. */
+.pad:not(.hit) .key:nth-child(1) {
+  grid-area: 2 / 1;
+}
+
+.pad:not(.hit) .key:nth-child(2) {
+  grid-area: 1 / 2;
+}
+
+.pad:not(.hit) .key:nth-child(3) {
+  grid-area: 2 / 3;
+}
+
+/* Block, kick, punch: punch the biggest, under the thumb. */
+.pad.hit .key:nth-child(1) {
+  grid-area: 2 / 1;
+}
+
+.pad.hit .key:nth-child(2) {
+  grid-area: 1 / 2 / 2 / 4;
+}
+
+.pad.hit .key:nth-child(3) {
+  grid-area: 2 / 2 / 3 / 4;
+}
+
+.key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 18px;
+  border: 2px solid rgba(242, 233, 216, 0.18);
+  background: #182a23;
+  color: var(--color-text);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.key svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.key.main {
+  background: #d9a648;
+  border-color: #f0c878;
+  color: #2a1d05;
+}
+
+.key.down {
+  transform: translateY(2px) scale(0.97);
+  filter: brightness(1.2);
+}
+
+.key-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.keys-help {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* Phones have no keys to press. */
+@media (pointer: coarse) {
+  .keys-help {
+    display: none;
+  }
+}
+
+/* Sideways: the arena takes the screen, the buttons sit over its bottom corners. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .arena {
+    flex: 1;
+  }
+
+  .controls {
+    position: absolute;
+    inset-inline: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    min-height: 0;
+    pointer-events: none;
+  }
+
+  .key {
+    pointer-events: auto;
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner {
+    animation: none;
+  }
+
+  .fill {
+    transition: none;
+  }
+}
+
+/* Laptops: the fight in the middle, not stretched across a wide window. */
+@media (min-width: 900px) {
+  :host > * {
+    width: min(100%, 1000px);
+    margin-inline: auto;
+  }
+}

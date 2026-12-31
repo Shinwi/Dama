@@ -110,6 +110,14 @@ for pops (crown, coin, score); linear only for fades. No `transition: all`.
 - **Screenshots** at phone size before and after, at deviceScaleFactor 1 for your own check.
 - Locate elements by role or accessible text first, `data-testid` second (the user's rule).
 
+## The duel (experimental)
+
+The duel (`app/duel/`, `src/fight/`) is a small action game, so the board's rule against
+shake does not apply there: hits flash the fighter, throw a spark and shake the arena (never
+with reduced motion), a kick more than a punch, a blocked hit barely. Buttons answer on
+`pointerdown`, a tap shorter than a tick still counts, and the arena is never mirrored in
+Darija (left moves left).
+
 ## Don't
 
 - Shake the board or the screen for captures (only the refused piece shakes "no").

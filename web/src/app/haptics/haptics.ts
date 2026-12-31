@@ -13,6 +13,9 @@ export const PATTERNS = {
   promotion: [20, 50, 40],
   kingTaken: [30, 60, 30],
   win: [30, 60, 30, 60, 60],
+  /** The duel: you land a hit, you take one. */
+  hit: [18],
+  hurt: [45],
 } as const;
 
 @Injectable({ providedIn: 'root' })
@@ -54,6 +57,14 @@ export class Haptics {
 
   win(): void {
     this.buzz(PATTERNS.win);
+  }
+
+  hit(): void {
+    this.buzz(PATTERNS.hit);
+  }
+
+  hurt(): void {
+    this.buzz(PATTERNS.hurt);
   }
 
   private buzz(pattern: readonly number[]): void {

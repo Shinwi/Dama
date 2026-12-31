@@ -315,3 +315,31 @@
 :host-context([dir='rtl']) .flip {
   transform: scaleX(-1);
 }
+
+/* ---- The duel offer (experimental). */
+.duel-offer h2 {
+  margin: 4px 0 0;
+  font: 700 22px var(--font-title);
+}
+
+.duel-offer p {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+.duel-offer .duel-stake {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.duel-offer .pill.main {
+  background: #d9a648;
+  border-color: #f0c878;
+  color: #2a1d05;
+  font-weight: 800;
+}
+
+.action.duel-action {
+  color: #f0c878;
+}

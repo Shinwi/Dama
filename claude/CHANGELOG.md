@@ -3,6 +3,31 @@
 Chronological log of what we've done and decided in this project, across Claude Code
 sessions. Newest entries at the top. See `PLAN.md` for what's next.
 
+## 2026-12-31 (later): the duel, experimental (branch `claude/duel-experiment`)
+
+When a game is nearly decided or going nowhere, you may challenge the computer to a duel:
+the pieces left fight it out as stick figures, one at a time. Offline vs the computer only
+for now; 1v1 on one device and online come later (the user's call).
+
+- When: one piece left against three or more, only kings left (two or fewer each), or 30
+  quiet moves in a row (`duelChance`, `src/fight/fight.ts`). A Duel button appears in the
+  action bar on your turn; the computer always accepts.
+- Stakes: the side that was ahead wins double, the side behind a normal win. Chosen here
+  (not yet confirmed by the user): an underdog who loses, loses double, the same stake.
+  Level positions: a normal game. The game-over sheet shows a ×2 badge.
+- Fight engine `src/fight/` (pure TS, 30 ticks/s, deterministic, tested with plain Vitest):
+  punch, kick, block, jump; kings bigger with more health and harder hits; the next fighter
+  steps in after a K.O.; 60 s, then the team with more health left wins. Both sides' hits on
+  the same tick count (no side advantage). Tuned with bots of equal skill: a lone king beats
+  three men ~70%, four ~40%, five ~15%; man v man even.
+- Fight screen `app/duel/`: canvas arena (café lanterns, dama-board floor), a camera that
+  follows the fighters, kings with crown and cape, life bars top left (you) and top right,
+  K.O. pips, countdown, hit sparks, screen shake (not with reduced motion), sounds and
+  vibration. Touch buttons: move/jump on the left thumb, punch/kick/block on the right; keys
+  on a laptop (arrows, J/K/L). The computer's skill follows its level.
+- Dev builds expose `window.damaTest` (position, endDuel) for Playwright; not in production.
+- Tests: engine+fight 77, components 170, e2e 87 (new `e2e/duel.spec.ts`), build clean.
+
 ## 2026-12-31
 
 Game feel, first pass (skill: `.claude/skills/dama-game-feel/`), same branch (PR #52).

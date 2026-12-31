@@ -1,17 +1,44 @@
 import { normalizeDifficulty } from '../../engine/ai';
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, isDevMode, signal } from '@angular/core';
 import { AiClient } from '../ai/ai-client';
 import { AudioService } from '../audio/audio.service';
 import { Haptics } from '../haptics/haptics';
 import { checkOnlineServer, OnlineClient, onlineServerUrl } from '../online/online-client';
 import { playerId } from '../online/player-id';
 import { Seat, SeatStore } from '../online/seat-store';
-import { isKing, squareName } from '../../engine/board';
+import { boardFrom, isKing, squareName } from '../../engine/board';
+import { createInitialState } from '../../engine/game';
 import { DARK, GameState, LIGHT, Move, Outcome, Side } from '../../engine/types';
 import { ActionReply, OnlineAction, RoomAction, RoomResult, RoomView, WireState } from '../../protocol/online';
 import { defaultSettings, GameController, RejectReason, Settings, UpdateKind } from './game-controller';
 import { I18n } from '../i18n/i18n';
 import { EN, Strings } from '../i18n/strings';
+import { duelChance, duelStake, rostersFrom } from '../../fight/fight';
+import { Difficulty } from '../../engine/ai';
+
+/** A duel being fought: who fights, and how well the computer's fighters fight. */
+export interface DuelSetup {
+  rosters: ReturnType<typeof rostersFrom>;
+  /** The side that was ahead on the board (more pieces), or null if level. */
+  favourite: Side | null;
+  playerSide: Side;
+  skill: number;
+}
+
+/** How a duel ended: the winner (null: a draw), and the stake (2: double). */
+export interface DuelResult {
+  winner: Side | null;
+  stake: number;
+}
+
+/** How well the computer fights a duel, by its level. */
+const DUEL_SKILL: Record<Difficulty, number> = {
+  beginner: 0.15,
+  easy: 0.3,
+  intermediate: 0.5,
+  hard: 0.7,
+  'very-hard': 0.9,
+};
 
 const STORAGE_KEY = 'dama.settings.v1';
 /** Backstop in case the board never reports a move as settled: no animation is this long. */
@@ -213,12 +240,72 @@ export class GameService {
    */
   readonly outcome = computed<Outcome>(() => {
     this.version();
+    const duel = this.duelResult();
+    if (duel) return duel.winner === null ? { kind: 'draw' } : { kind: 'win', winner: duel.winner };
     const result = this.online()?.result;
     if (result) return result.winner === null ? { kind: 'draw' } : { kind: 'win', winner: result.winner };
     return this.controller.outcome;
   });
   /** Why an online game ended, when it wasn't on the board. */
-  readonly endReason = computed(() => this.online()?.result?.kind ?? null);
+  readonly endReason = computed<RoomResult['kind'] | 'duel' | null>(() =>
+    this.duelResult() ? 'duel' : (this.online()?.result?.kind ?? null),
+  );
+
+  // ---- The duel (experimental): vs the computer only, for now ----------------------------
+
+  /** The duel being fought, while the fight screen is up. */
+  readonly duel = signal<DuelSetup | null>(null);
+  /** How the duel ended: it ends the game. */
+  readonly duelResult = signal<DuelResult | null>(null);
+  /**
+   * Whether you may challenge the computer to a duel now: a game vs the computer, your turn,
+   * nothing moving, and a position the duel is for (see duelChance: nearly over, or going
+   * nowhere). Null when not; else who was ahead.
+   */
+  readonly duelOffer = computed(() => {
+    this.version();
+    if (this.controller.settings.mode !== 'computer' || this.online()) return null;
+    if (this.duel() || this.duelResult() || this.thinking() || this.moving()) return null;
+    if (this.controller.outcome.kind !== 'ongoing' || !this.isHumanTurn()) return null;
+    return duelChance(this.controller.state);
+  });
+
+  /** Dev builds, for tests: the game continues from these pieces, the player to move. */
+  private testPosition(pieces: Parameters<typeof boardFrom>[0], quietMoves: number): void {
+    const settings = this.controller.settings;
+    this.controller.loadPosition({
+      ...createInitialState(settings.strictMode),
+      board: boardFrom(pieces),
+      toMove: settings.mode === 'pvp' ? LIGHT : settings.playerSide,
+      quietMoves,
+    });
+    this.duelResult.set(null);
+    this.bump();
+    this.restartClock();
+  }
+
+  /** The computer always accepts: behind, it's its only chance; ahead, it plays for double. */
+  startDuel(): void {
+    const offer = this.duelOffer();
+    if (!offer) return;
+    const settings = this.controller.settings;
+    this.setClock(null);
+    this.duel.set({
+      rosters: rostersFrom(this.controller.state),
+      favourite: offer.favourite,
+      playerSide: settings.playerSide,
+      skill: DUEL_SKILL[settings.difficulty],
+    });
+  }
+
+  /** The fight is over: its winner wins the game (a draw draws it), at the duel's stake. */
+  finishDuel(winner: Side | null): void {
+    const duel = this.duel();
+    if (!duel) return;
+    this.duel.set(null);
+    this.duelResult.set({ winner, stake: duelStake(duel.favourite, winner) });
+    this.bump();
+  }
   readonly pieceCounts = computed(() => {
     this.version();
     return this.controller.pieceCounts;
@@ -290,9 +377,19 @@ export class GameService {
       }
     });
     // No game starts on its own: the home screen starts one with newGame().
+    if (isDevMode() && typeof window !== 'undefined') {
+      // Dev builds only, for Playwright: jump to a position, e.g. one where a duel can be called.
+      (window as unknown as { damaTest: unknown }).damaTest = {
+        position: (pieces: Parameters<typeof boardFrom>[0], quietMoves = 0) => this.testPosition(pieces, quietMoves),
+        // The fight itself is tested in src/fight; this skips to its end.
+        endDuel: (winner: 'light' | 'dark' | null) => this.finishDuel(winner === null ? null : winner === 'light' ? LIGHT : DARK),
+      };
+    }
   }
 
   tapSquare(square: number): void {
+    // A duel ends the game: the board takes no more moves.
+    if (this.duel() || this.duelResult()) return;
     // A move is still playing out: this tap waits for it to land (see boardSettled).
     if (this.moving()) {
       this.queuedTaps.push(square);
@@ -357,7 +454,8 @@ export class GameService {
   }
 
   undo(): void {
-    if (this.thinking()) return;
+    if (this.thinking() || this.duel()) return;
+    this.duelResult.set(null);
     this.controller.undo();
     this.abandonComputerMove();
     this.stopMoving();
@@ -370,6 +468,8 @@ export class GameService {
   /** A new offline game (vs the computer or 1v1). Leaves the online room, if in one. */
   newGame(partial?: Partial<Settings>): void {
     this.leaveOnline();
+    this.duel.set(null);
+    this.duelResult.set(null);
     this.controller.newGame(partial);
     this.abandonComputerMove();
     this.stopMoving();
@@ -748,7 +848,7 @@ export class GameService {
   private async maybeTriggerComputer(): Promise<void> {
     const settings = this.controller.settings;
     if (settings.mode !== 'computer') return;
-    if (this.controller.outcome.kind !== 'ongoing') return;
+    if (this.controller.outcome.kind !== 'ongoing' || this.duelResult() || this.duel()) return;
     if (this.controller.state.toMove === settings.playerSide) return;
     if (this.thinking() || this.moving()) return;
 
@@ -811,7 +911,8 @@ export class GameService {
     const totalMs = settings.moveTime * 1000;
     const side = this.controller.state.toMove;
     const personToMove = settings.mode === 'pvp' || side === settings.playerSide;
-    const run = totalMs > 0 && personToMove && !this.moving() && this.controller.outcome.kind === 'ongoing';
+    const run =
+      totalMs > 0 && personToMove && !this.moving() && this.controller.outcome.kind === 'ongoing' && !this.duel() && !this.duelResult();
     this.setClock(run ? { side, deadline: this.now() + totalMs, totalMs } : null);
   }
 
